@@ -106,7 +106,7 @@ export const payroll: ProductStory = {
     },
   ],
   limits: [
-    "Planned: not built yet.",
+    "Built and tested against stand-ins of HR, Time and Expenses; not released yet. The sample tax and SGK rates must be checked before use.",
     "It does not file with SGK or the tax office itself; your accountant or provider does.",
     "Pay rules change often; keeping the rates in the file correct is yours.",
   ],

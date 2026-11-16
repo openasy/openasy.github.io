@@ -31,6 +31,8 @@ const FIRST_STORY: Record<string, string> = {
   HR: "home",
   Invoices: "invoices",
   Expenses: "my-claims",
+  Time: "my-week",
+  Payroll: "pay-runs",
   Identity: "overview",
   Incidents: "detail",
   Infrastructure: "overview",

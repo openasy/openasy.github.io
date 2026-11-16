@@ -110,7 +110,7 @@ export const time: ProductStory = {
     },
   ],
   limits: [
-    "Planned: not built yet.",
+    "Built and tested against stand-ins of HR, CRM, Invoices and Payroll; not released yet.",
     "Clocking in at a door or terminal is out of scope.",
     "Working-time law decides overtime; the rules in the file are yours to set.",
   ],

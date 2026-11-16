@@ -104,7 +104,7 @@ const DESIGNED: ProductState = { status: "Designed", features: [], upstream: [] 
 const PLANNED_STATE: ProductState = { status: "Planned", features: [], upstream: [] };
 
 /** Products with a page and no screens yet. Move one out once its screens are in Storybook. */
-const PLANNED = new Set(["recruiting", "time", "payroll", "purchasing", "contracts", "inventory", "assets"]);
+const PLANNED = new Set(["recruiting", "purchasing", "contracts", "inventory", "assets"]);
 
 // The panel and a vpn-server on their own hosts (ADR 0032). vpn never connects to a server: servers reach it over HTTPS.
 const VPN_PANEL = `openssl rand -hex 32 > openasy-kek   # keep it with your backups
@@ -586,6 +586,33 @@ openssl s_client -connect 10.0.9.6:443 </dev/null 2>/dev/null | openssl x509 -no
       { title: "Tested against running HR, Time and Payroll, and a real receipt reader", done: false },
     ],
     upstream: [{ name: "SQLite", url: "https://sqlite.org/", role: "claims, receipts, card purchases and batches" }],
+  },
+  time: {
+    status: "In progress",
+    signIn: true,
+    features: [
+      { title: "A timer and a weekly sheet, with leave and public holidays from HR", done: true },
+      { title: "Weeks approved by managers; a change after approval needs approving again", done: true },
+      { title: "Overtime by the weekly and daily limits in a file, holiday work apart, and a yearly cap", done: true },
+      { title: "Projects and customers from CRM or by hand, budgets in hours or TL, and rates per person and project", done: true },
+      { title: "Reports by project, customer, person and task, and CSV import from other tools", done: true },
+      { title: "Approved billable hours to Invoices, and hours and overtime to Payroll, which locks the month", done: true },
+      { title: "Released, and tested against running HR, CRM, Invoices and Payroll", done: false },
+    ],
+    upstream: [{ name: "SQLite", url: "https://sqlite.org/", role: "projects, entries, weeks and locked months" }],
+  },
+  payroll: {
+    status: "In progress",
+    signIn: true,
+    features: [
+      { title: "Monthly runs from HR, Time and Expenses, gross to net with every line and last month beside it", done: true },
+      { title: "Tax and SGK rates by year in a file, which must be marked checked before a run is approved", done: true },
+      { title: "Approved by someone other than who submitted it, then locked; corrections go into the next run", done: true },
+      { title: "Payslips in PDF that each person sees only for themselves, and pay encrypted at rest", done: true },
+      { title: "A bank file, the payroll summary, MUHSGK data and a journal for your accountant", done: true },
+      { title: "Released, and tested against running HR, Time and Expenses", done: false },
+    ],
+    upstream: [{ name: "SQLite", url: "https://sqlite.org/", role: "runs, sealed payslips and the access log" }],
   },
   chat: {
     status: "Preview",
