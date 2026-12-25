@@ -86,7 +86,7 @@ Each record has two statuses:
 | 0071 | [Awareness: proven domains, your own relay, clicks and reports without capture, training and an evidence trail](./0071-awareness.md) | Architecture | Proposed · Medium | In progress |
 | 0072 | [Attack Simulation: a fixed pack of harmless tests, run on hosts you allow, checked against the detectors](./0072-attack-simulation.md) | Architecture | Proposed · Medium | In progress |
 | 0073 | [Assistant: a model the install chooses, read-only tools as the person asking, and every answer cited](./0073-assistant.md) | Architecture | Proposed · Medium | In progress |
-| 0074 | [Access: who has which role in every product, in one file](./0074-access-file.md) | Security | Accepted | In progress |
+| 0074 | [One access file: who has which role in every product](./0074-access-file.md) | Security | Accepted | In progress |
 | 0075 | [Mesh: devices reach each other directly over WireGuard, Headscale inside, the official Tailscale apps](./0075-mesh.md) | Architecture | Proposed · Medium | Not started |
 
 To propose a change, open a pull request that adds a record or changes the status of an existing one.

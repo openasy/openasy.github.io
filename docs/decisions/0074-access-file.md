@@ -1,4 +1,4 @@
-# 0074. Access: who has which role in every product, in one file
+# 0074. One access file: who has which role in every product
 
 - **Decision:** Accepted
 - **Implementation:** In progress

@@ -108,6 +108,14 @@ const SUMMARIES: Record<string, { title: string; text: string }> = {
     title: "One file per product",
     text: "Each product is one file in products/, with its containers, their settings and their secrets, and compose.yaml only includes them. A product's secrets reach only its containers, a change to it is one file, and leaving a line out of compose.yaml leaves it out.",
   },
+  "0074": {
+    title: "One access file",
+    text: "Who has which role in every product is one file, kept in git if the install likes. It names groups and people, the highest role wins, and a change applies within a minute.",
+  },
+  "0075": {
+    title: "Devices that reach each other",
+    text: "Proposed, not started: laptops, phones and servers reach each other directly over WireGuard, behind any router, with a relay only when they cannot.",
+  },
 };
 
 const RECORDS = import.meta.glob<string>("../../docs/decisions/00*.md", { query: "?raw", import: "default", eager: true });
