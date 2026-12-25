@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "react-router";
-import { AlertTriangle, FolderDown, RefreshCw, Upload, X } from "lucide-react";
+import { Check, FolderDown, Laptop, Plus, RefreshCw, Search, Server, Upload, X } from "lucide-react";
 import { Button, PRODUCTS, SegmentedControl, TextField, cn } from "@openasy/ui";
 import { PageTitle, Section } from "../components/site";
 import {
@@ -9,12 +9,12 @@ import {
   EXISTING,
   Files,
   Options,
+  Command,
   PENDING,
   PLACEHOLDER,
   PROXIES,
   Part,
   SIGN_IN,
-  Steps,
   Toggle,
   UPSTREAMS,
   UPSTREAM_HINT,
@@ -25,6 +25,7 @@ import {
 import {
   DEFAULT_CHOICE,
   INSTALLABLE,
+  LOCAL_PORT,
   FAVICON_MAX_BYTES,
   FAVICON_TYPES,
   LOGO_MAX_BYTES,
@@ -33,15 +34,14 @@ import {
   cleanAccent,
   cleanOrganization,
   makeSecrets,
-  type Install,
+  PARTS,
   type Installable,
   type InstallChoice,
   type Provider,
   type Secrets,
-  type SignIn,
 } from "../data/install";
-import { DEV_EMAIL, DEV_FOLDER, DEV_NETWORK_DOMAIN, DEV_PASSWORD, buildDevKit } from "../data/devkit";
-import { statusFor } from "../data/status";
+import { PURPOSES, type Purpose } from "../data/purposes";
+import { GROUPS, PurposeIcons } from "./home";
 
 export function meta() {
   return [
@@ -49,158 +49,90 @@ export function meta() {
     {
       name: "description",
       content:
-        "Try every released OpenAsy product on your machine, or pick the ones you need and how people sign in for production. You get one folder in which the products already know each other.",
+        "Say what you want to do and where it will run. You get one folder in which the products already know each other, and one command that starts it.",
     },
   ];
 }
 
-type Mode = "dev" | "prod";
+type Place = "here" | "server";
 
 const installable = (id: string): id is Installable => (INSTALLABLE as readonly string[]).includes(id);
 
-const COUNT = ["Zero", "One", "Two", "Three", "Four", "Five"];
-
-/** Every released product on this machine: only where it is opened from to choose, one folder and one command. */
-function TryLocally({
-  out,
-  ready,
-  network,
-  onNetwork,
-}: {
-  out: Install;
-  ready: boolean;
-  /** The domain the products are named under for the other computers on the network; null keeps them on this one. */
-  network: string | null;
-  onNetwork: (network: string | null) => void;
-}) {
+/** What someone wants to do, as a card that adds the products for it. */
+function PurposeCard({ purpose, picked, onToggle }: { purpose: Purpose; picked: boolean; onToggle: () => void }) {
   return (
-    <>
-      <section aria-labelledby="dev-title" className="mt-6 flex flex-wrap overflow-hidden rounded-2xl border border-line bg-surface">
-        <div className="flex min-w-0 flex-[999_1_32rem] flex-col gap-5 p-6 sm:p-9">
-          <div>
-            <p className="m-0 text-xs font-semibold tracking-wider text-accent uppercase">Five minutes, one command</p>
-            <h2 id="dev-title" className="mt-2 mb-0 text-2xl font-semibold tracking-tight">
-              Every released product, running on your machine
-            </h2>
-            <p className="mt-2 mb-0 max-w-xl text-fg-muted">
-              Every product signs in through Identity. A VPN server, two agents reading demo servers, and every scanner ready for your CI, wired together for
-              you. Docker is all it needs.
-            </p>
-          </div>
-          <div className="flex flex-col gap-3">
-            <SegmentedControl
-              label="Opened from"
-              className="max-w-full flex-wrap"
-              value={network === null ? "here" : "network"}
-              onChange={(v) => onNetwork(v === "here" ? null : DEV_NETWORK_DOMAIN)}
-              options={[
-                { value: "here", label: "This computer" },
-                { value: "network", label: "Other computers too" },
-              ]}
-            />
-            {network !== null && (
-              <TextField
-                label="Domain"
-                mono
-                value={network}
-                onChange={(e) => onNetwork(e.target.value)}
-                hint={`Names such as ${out.addresses[0]?.replace(/^https:\/\//, "")}, which each computer finds in its hosts file. Run it on a computer that stays on, and open it from your laptop.`}
-                spellCheck={false}
-                autoComplete="off"
-              />
-            )}
-          </div>
-          <div className="flex flex-wrap items-center gap-3">
-            <Button variant="primary" icon={<FolderDown />} onClick={() => downloadZip(out, DEV_FOLDER)} disabled={!ready}>
-              Download {DEV_FOLDER}.zip
-            </Button>
-            <span className="text-sm text-fg-subtle">{out.files.length} files, made in your browser</span>
-          </div>
-        </div>
-        <div aria-hidden className="flex min-w-0 flex-[1_1_22rem] flex-col gap-3 bg-[#0f1724] p-7 font-mono text-[13px] leading-7 text-[#e8eef7]">
-          <span className="flex gap-1.5">
-            <span className="size-2.5 rounded-full bg-[#3c4e72]" />
-            <span className="size-2.5 rounded-full bg-[#3c4e72]" />
-            <span className="size-2.5 rounded-full bg-[#3c4e72]" />
-          </span>
-          <span>
-            <span className="text-[#93a2bd]">$</span> cd {DEV_FOLDER}
-            <br />
-            <span className="text-[#93a2bd]">$</span> docker compose up -d
-            <br />
-            <span className="text-[#93a2bd]">$</span> docker compose logs -f setup
-          </span>
-          <span className="text-[#93a2bd]">
-            ▸ Owners
-            <br />▸ Identity: groups and applications
-            <br />▸ Infrastructure: the two servers
-          </span>
-          <span className="text-[#4cc38a]">Ready. Open {out.addresses[0]}</span>
-        </div>
-      </section>
+    <button
+      type="button"
+      aria-pressed={picked}
+      onClick={onToggle}
+      className={cn(
+        "flex w-full items-start gap-3 rounded-lg border p-3 text-left",
+        picked ? "border-accent bg-accent-soft/40 ring-1 ring-accent" : "border-line bg-surface hover:border-line-strong",
+      )}
+    >
+      <PurposeIcons ids={purpose.products.slice(0, 1)} />
+      <span className="min-w-0 grow">
+        <span className="block font-semibold">{purpose.title}</span>
+        <span className="block text-sm text-fg-muted">{purpose.products.map((id) => PRODUCTS[id].name).join(", ")}</span>
+      </span>
+      <span
+        aria-hidden
+        className={cn(
+          "mt-0.5 grid size-5 shrink-0 place-items-center rounded-full border",
+          picked ? "border-accent bg-accent text-surface" : "border-line-strong",
+        )}
+      >
+        {picked && <Check className="size-3.5" />}
+      </span>
+    </button>
+  );
+}
 
-      <div className="mt-6 grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
-        <section aria-labelledby="dev-steps" className="rounded-xl border border-line bg-surface p-6 sm:p-8">
-          <h2 id="dev-steps" className="mt-0 mb-5 text-lg font-semibold">
-            {COUNT[out.steps.length]} steps
-          </h2>
-          <Steps steps={out.steps} />
-          {out.more && (
-            <details className="group mt-6 border-t border-line pt-4">
-              <summary className="cursor-pointer text-sm font-semibold text-fg-muted">More: trust the local CA, stop, start over</summary>
-              <div className="mt-5">
-                <Steps steps={out.more} label="More steps" />
-              </div>
-            </details>
-          )}
-        </section>
-
-        <aside className="flex flex-col gap-4">
-          <section aria-labelledby="dev-sign-in" className="rounded-xl border border-line bg-surface p-5">
-            <h2 id="dev-sign-in" className="m-0 text-base font-semibold">
-              Sign in with
-            </h2>
-            <dl className="mt-3 mb-0 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-sm">
-              <dt className="text-fg-subtle">Email</dt>
-              <dd className="m-0 font-mono text-[13px]">{DEV_EMAIL}</dd>
-              <dt className="text-fg-subtle">Password</dt>
-              <dd className="m-0 font-mono text-[13px]">{DEV_PASSWORD}</dd>
-            </dl>
-          </section>
-          <section aria-labelledby="dev-included" className="rounded-xl border border-line bg-surface p-5">
-            <h2 id="dev-included" className="m-0 text-base font-semibold">
-              Included
-            </h2>
-            <ul aria-label="Products in the dev setup" className="mt-3 mb-0 flex list-none flex-col gap-2 p-0 text-sm">
-              {INSTALLABLE.map((id) => (
-                <li key={id} className="flex items-center justify-between gap-3">
-                  <span>{PRODUCTS[id].name}</span>
-                  <span className="font-mono text-xs text-fg-subtle">{statusFor(id).version}</span>
-                </li>
+/** Every released product, found by name or by what it does. */
+function ProductFinder({ has, onToggle }: { has: (id: Installable) => boolean; onToggle: (id: Installable, on: boolean) => void }) {
+  const [query, setQuery] = useState("");
+  const q = query.trim().toLowerCase();
+  const found = INSTALLABLE.filter((id) => !q || `${PRODUCTS[id].name} ${PRODUCTS[id].summary}`.toLowerCase().includes(q));
+  return (
+    <div className="flex flex-col gap-3">
+      <label className="flex min-h-11 items-center gap-2 rounded-md border border-line-strong bg-surface px-3 focus-within:ring-2 focus-within:ring-accent">
+        <Search aria-hidden className="size-4 shrink-0 text-fg-muted" />
+        <input
+          type="search"
+          aria-label="Find a product"
+          placeholder={`Find one of ${INSTALLABLE.length} products`}
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          className="min-w-0 grow bg-transparent text-base text-fg outline-none sm:text-sm"
+        />
+      </label>
+      <div className="max-h-96 overflow-y-auto rounded-lg border border-line" tabIndex={0} role="group" aria-label="Products">
+        {GROUPS.map((g) => {
+          const ids = found.filter((id) => PRODUCTS[id].group === g.id);
+          if (!ids.length) return null;
+          return (
+            <div key={g.id}>
+              <p className="sticky top-0 m-0 border-b border-line bg-subtle px-3 py-1.5 text-xs font-semibold text-fg-muted">{g.name}</p>
+              {ids.map((id) => (
+                <label key={id} className="flex min-h-11 cursor-pointer items-center gap-3 border-b border-subtle px-3 py-1.5 hover:bg-subtle">
+                  <input
+                    type="checkbox"
+                    checked={has(id)}
+                    onChange={(e) => onToggle(id, e.target.checked)}
+                    className="size-4 shrink-0 accent-[var(--oa-accent)]"
+                  />
+                  <span className="min-w-0">
+                    <span className="block text-sm font-medium">{PRODUCTS[id].name}</span>
+                    <span className="block truncate text-xs text-fg-muted">{PRODUCTS[id].summary}</span>
+                  </span>
+                </label>
               ))}
-              <li className="border-t border-subtle pt-2 text-fg-subtle">Two demo servers, Caddy, Prometheus</li>
-            </ul>
-            <p className="mt-3 mb-0 text-sm text-fg-subtle">
-              Other products join once released. <Link to="/products">See every product</Link>
-            </p>
-          </section>
-          <p className="m-0 flex gap-2.5 rounded-xl bg-warning-soft p-4 text-sm text-fg">
-            <AlertTriangle aria-hidden className="mt-0.5 size-4 shrink-0 text-warning" />
-            <span>For trying only: one shared password and a local certificate. For a server, use Production.</span>
-          </p>
-        </aside>
+            </div>
+          );
+        })}
+        {!found.length && <p className="m-0 p-4 text-sm text-fg-muted">No released product matches “{query}”.</p>}
       </div>
-
-      <section aria-labelledby="dev-files" className="mt-10">
-        <div className="mb-3 flex flex-wrap items-baseline justify-between gap-3">
-          <h2 id="dev-files" className="m-0 text-lg font-semibold">
-            What is in the folder
-          </h2>
-          <span className="text-sm text-fg-subtle">Read, copy or download any file</span>
-        </div>
-        <Files out={out} folder={DEV_FOLDER} />
-      </section>
-    </>
+    </div>
   );
 }
 
@@ -277,9 +209,13 @@ function PicturePicker({
   );
 }
 
+/** Who signs in on the reader's own computer; no mail is ever sent to it. */
+const LOCAL_OWNER = "owner@openasy.localhost";
+
 export default function InstallPage() {
-  const [mode, setMode] = useState<Mode>("dev");
-  const [choice, setChoice] = useState<InstallChoice>(DEFAULT_CHOICE);
+  const [place, setPlace] = useState<Place>("here");
+  const [choice, setChoice] = useState<InstallChoice>({ ...DEFAULT_CHOICE, products: [], domain: "" });
+  const [finding, setFinding] = useState(false);
   const [secrets, setSecrets] = useState<Secrets>(PLACEHOLDER);
   // The pictures stay in this page: they go into the zip and nowhere else.
   const [logo, setLogo] = useState<Picture | null>(null);
@@ -290,185 +226,223 @@ export default function InstallPage() {
   useEffect(() => {
     // Made here, after the page loads: secrets never come from the server or the prerendered HTML.
     fresh();
-    // A link from a product or goal page picks its products: /install?products=vpn,identity
+    // A link from a product, a goal or the home page picks its products: /install?products=vpn,identity
     const asked = new URLSearchParams(location.search).get("products")?.split(",").filter(installable);
-    if (asked?.length) {
-      setMode("prod");
-      setChoice((c) => ({ ...c, products: asked, signIn: asked.includes("identity") ? "identity" : c.signIn === "identity" ? "own" : c.signIn }));
-    }
+    if (asked?.length) setChoice((c) => ({ ...c, products: asked }));
   }, []);
 
-  const out = useMemo(() => buildInstall(choice, secrets), [choice, secrets]);
-  const [network, setNetwork] = useState<string | null>(null);
-  const dev = useMemo(() => buildDevKit(secrets, network ?? undefined), [secrets, network]);
-  const ready = secrets.kek !== PENDING;
-  const has = (id: Installable) => choice.products.includes(id);
-
-  const toggle = (id: Installable, on: boolean) => {
-    const products = on ? [...choice.products, id] : choice.products.filter((p) => p !== id);
-    // Without Identity, nobody can sign in through it.
-    set({ products, ...(id === "identity" && !on && choice.signIn === "identity" ? { signIn: "own" as SignIn } : {}) });
+  const picked = choice.products;
+  const has = (id: Installable) => picked.includes(id);
+  // Several products share one sign-in, and some sign in only through it: Identity then comes along by itself.
+  const viaIdentity = choice.signIn === "identity" && !has("identity") && (picked.length > 1 || picked.some((id) => PARTS[id].needsIdentity));
+  const products: Installable[] = viaIdentity ? ["identity", ...picked] : picked;
+  const local = place === "here";
+  const domain = local ? "localhost" : choice.domain || "example.com";
+  const ownPeople = products.includes("identity") ? "identity" : "own";
+  const signIn = local || choice.signIn === "identity" ? ownPeople : choice.signIn;
+  const out = buildInstall(
+    { ...choice, products, domain, signIn, local, owner: local ? LOCAL_OWNER : choice.owner, ...(local && { prometheus: false, upstream: "none" as const }) },
+    secrets,
+  );
+  const ready = secrets.kek !== PENDING && picked.length > 0 && (place === "here" || !!choice.domain.trim());
+  const toggle = (id: Installable, on: boolean) => set({ products: on ? [...new Set([...picked, id])] : picked.filter((p) => p !== id) });
+  const isPicked = (p: Purpose) => p.products.every(has);
+  const togglePurpose = (p: Purpose) => {
+    if (!isPicked(p)) return set({ products: [...new Set([...picked, ...p.products])] });
+    // A product another picked purpose needs stays.
+    const kept = PURPOSES.flatMap((g) => g.items)
+      .filter((x) => x.id !== p.id && isPicked(x))
+      .flatMap((x) => x.products);
+    set({ products: picked.filter((id) => !p.products.includes(id) || kept.includes(id)) });
   };
   const brandSummary = [cleanOrganization(choice.organization), choice.logo && "logo", choice.favicon && "tab icon", cleanAccent(choice.accent) && "color"]
     .filter(Boolean)
     .join(", ");
   const pictures: Pictures = Object.fromEntries([logo, favicon].filter((p) => p !== null).map((p) => [`brand/${p.name}`, p]));
+  const first = products.includes("identity") ? "id" : products[0] ? PARTS[products[0]].sub : "id";
+  const opens = local ? `https://${first}.localhost:${LOCAL_PORT}` : `https://${first}.${domain}`;
 
   return (
     <Section className="py-12" labelledBy="title">
-      <PageTitle title="Install">
-        Try every released product on your machine, or set up the ones you need for production, from released images only. Either way you get one folder in
-        which the products already know each other, and its keys are made in your browser and never sent.
-      </PageTitle>
+      <PageTitle title="Install">Say what you want to do and where. You get one folder and one command that starts it.</PageTitle>
 
-      <SegmentedControl
-        label="Where it runs"
-        size="md"
-        className="mt-6"
-        value={mode}
-        onChange={setMode}
-        options={[
-          { value: "dev", label: "Try it locally" },
-          { value: "prod", label: "Production" },
-        ]}
-      />
+      <div className="mt-8 grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
+        <div className="flex min-w-0 flex-col gap-6">
+          <Part n={1} title="What do you want to do?" hint="Pick one or more. You can add products later.">
+            {PURPOSES.map((g) => (
+              <div key={g.id} role="group" aria-label={g.title} className={cn(g.id === "company" && "tone-company")}>
+                <p className="mt-1 mb-2 flex items-center gap-2 text-sm font-semibold">
+                  <span aria-hidden className="h-4 w-1 rounded-full bg-tone" />
+                  {g.title}
+                </p>
+                <div className="grid gap-2 sm:grid-cols-2">
+                  {g.items.map((p) => (
+                    <PurposeCard key={p.id} purpose={p} picked={isPicked(p)} onToggle={() => togglePurpose(p)} />
+                  ))}
+                </div>
+              </div>
+            ))}
+            {finding ? (
+              <ProductFinder has={has} onToggle={toggle} />
+            ) : (
+              <Button icon={<Plus />} className="self-start" onClick={() => setFinding(true)}>
+                Choose products one by one
+              </Button>
+            )}
+          </Part>
 
-      {mode === "dev" ? (
-        <TryLocally out={dev} ready={ready} network={network} onNetwork={setNetwork} />
-      ) : (
-        <>
-          <div className="mt-6 grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
-            <div className="flex min-w-0 flex-col gap-6">
-              <Part
-                n={1}
-                title="Products"
-                hint={
+          <Part n={2} title="Where will it run?">
+            <div role="radiogroup" aria-label="Where it runs" className="grid gap-3 sm:grid-cols-2">
+              <Choice
+                name="place"
+                checked={place === "here"}
+                onChange={() => setPlace("here")}
+                title={
                   <>
-                    Only released products can be installed. <Link to="/products">See what is coming</Link>.
+                    <Laptop aria-hidden className="size-4" /> On this computer
                   </>
                 }
-              >
-                <div role="group" aria-label="Products" className="grid gap-3 sm:grid-cols-2">
-                  {INSTALLABLE.map((id) => (
-                    <Choice
-                      key={id}
-                      type="checkbox"
-                      name="product"
-                      checked={has(id)}
-                      onChange={(on) => toggle(id, on)}
-                      title={
-                        <>
-                          {PRODUCTS[id].name} <span className="font-mono text-xs font-normal text-fg-muted">{statusFor(id).version}</span>
-                        </>
-                      }
-                      text={PRODUCTS[id].summary}
-                    />
-                  ))}
-                </div>
-              </Part>
-
-              <Part n={2} title="Sign-in" hint="How people sign in to the products you picked.">
-                <div role="radiogroup" aria-label="Sign-in" className="grid gap-3 sm:grid-cols-2">
-                  {SIGN_IN.map((o) => (
-                    <Choice
-                      key={o.value}
-                      name="sign-in"
-                      checked={choice.signIn === o.value}
-                      onChange={() =>
-                        set(
-                          o.value === "identity"
-                            ? { signIn: o.value, products: has("identity") ? choice.products : [...choice.products, "identity"] }
-                            : { signIn: o.value },
-                        )
-                      }
-                      title={o.title}
-                      text={o.text}
-                      badge={o.badge}
-                    />
-                  ))}
-                </div>
-                {choice.signIn === "identity" && (
-                  <div className="flex flex-col gap-2 rounded-lg bg-subtle p-4">
-                    <SegmentedControl
-                      label="Where Identity's people come from"
-                      className="max-w-full flex-wrap"
-                      value={choice.upstream}
-                      onChange={(upstream) => set({ upstream })}
-                      options={UPSTREAMS}
-                    />
-                    <span className="text-xs text-fg-muted">{UPSTREAM_HINT[choice.upstream]}</span>
-                  </div>
-                )}
-                {choice.signIn === "provider" && (
-                  <div className="flex flex-col gap-2 rounded-lg bg-subtle p-4">
-                    <SegmentedControl<Provider>
-                      label="Your provider"
-                      className="max-w-full flex-wrap"
-                      value={choice.provider}
-                      onChange={(provider) => set({ provider })}
-                      options={UPSTREAMS.slice(2) as Array<{ value: Provider; label: string }>}
-                    />
-                    <span className="text-xs text-fg-muted">
-                      The <Link to="/sign-in">sign-in guide</Link> shows what to register at {UPSTREAMS.find((u) => u.value === choice.provider)!.label}.
-                    </span>
-                  </div>
-                )}
-                {choice.signIn === "existing" && (
-                  <div className="flex flex-col gap-3 rounded-lg bg-subtle p-4">
-                    <SegmentedControl label="Which one" value={choice.existing} onChange={(existing) => set({ existing })} options={EXISTING} />
-                    <TextField
-                      label={choice.existing === "keycloak" ? "Its realm's address" : "Its address"}
-                      mono
-                      value={choice.issuer}
-                      onChange={(e) => set({ issuer: e.target.value })}
-                      placeholder={choice.existing === "keycloak" ? "https://auth.example.com/realms/openasy" : "https://id.example.com"}
-                      hint="The issuer: the address people sign in at, as the products will reach it."
-                      spellCheck={false}
-                      autoComplete="off"
-                    />
-                  </div>
-                )}
-              </Part>
-
-              <Part n={3} title="Address and HTTPS">
+                text="To try it. Only Docker is needed, and only you can open it."
+              />
+              <Choice
+                name="place"
+                checked={place === "server"}
+                onChange={() => setPlace("server")}
+                title={
+                  <>
+                    <Server aria-hidden className="size-4" /> On my server
+                  </>
+                }
+                text="For your team, at your own domain with HTTPS."
+              />
+            </div>
+            {place === "server" && (
+              <>
                 <TextField
-                  label="Domain"
+                  label="Your domain"
                   mono
                   value={choice.domain}
                   onChange={(e) => set({ domain: e.target.value })}
-                  hint={out.addresses.length ? `Addresses: ${out.addresses.join(", ")}` : "Each product gets a name under it."}
+                  placeholder="example.com"
+                  hint={
+                    choice.domain && out.addresses.length
+                      ? `You will open ${out.addresses.slice(0, 3).join(", ")}${out.addresses.length > 3 ? ` and ${out.addresses.length - 3} more` : ""}`
+                      : "Each product gets a name under it, such as crm.example.com."
+                  }
                   spellCheck={false}
                   autoComplete="off"
                 />
-                <div role="radiogroup" aria-label="HTTPS" className="grid gap-3 sm:grid-cols-2">
-                  {PROXIES.map((o) => (
-                    <Choice
-                      key={o.value}
-                      name="proxy"
-                      checked={choice.proxy === o.value}
-                      onChange={() => set({ proxy: o.value })}
-                      title={o.title}
-                      text={o.text}
-                    />
-                  ))}
-                </div>
-                {choice.proxy === "caddy" && (
-                  <div role="radiogroup" aria-label="Certificates" className="grid gap-3 sm:grid-cols-2">
-                    {CERTIFICATES.map((o) => (
-                      <Choice
-                        key={o.value}
-                        name="certificates"
-                        checked={choice.certificates === o.value}
-                        onChange={() => set({ certificates: o.value })}
-                        title={o.title}
-                        text={o.text}
-                      />
-                    ))}
+                <TextField
+                  label="Your email"
+                  type="email"
+                  value={choice.owner ?? ""}
+                  onChange={(e) => set({ owner: e.target.value })}
+                  placeholder="you@example.com"
+                  hint="You sign in with it as the owner. It goes into the folder and nowhere else; setup asks for it when it is empty."
+                  autoComplete="email"
+                />
+                <p className="mt-2 mb-0 text-sm font-semibold text-fg-muted">Already set for you. Change only what you need.</p>
+                <Options title="Sign-in" summary={SIGN_IN.find((o) => o.value === choice.signIn)!.title}>
+                  <div className="flex flex-col gap-3">
+                    <div role="radiogroup" aria-label="Sign-in" className="grid gap-3 sm:grid-cols-2">
+                      {SIGN_IN.map((o) => (
+                        <Choice
+                          key={o.value}
+                          name="sign-in"
+                          checked={choice.signIn === o.value}
+                          onChange={() =>
+                            set(
+                              o.value === "identity"
+                                ? { signIn: o.value, products: has("identity") ? choice.products : [...choice.products, "identity"] }
+                                : { signIn: o.value },
+                            )
+                          }
+                          title={o.title}
+                          text={o.text}
+                          badge={o.badge}
+                        />
+                      ))}
+                    </div>
+                    {choice.signIn === "identity" && (
+                      <div className="flex flex-col gap-2 rounded-lg bg-subtle p-4">
+                        <SegmentedControl
+                          label="Where Identity's people come from"
+                          className="max-w-full flex-wrap"
+                          value={choice.upstream}
+                          onChange={(upstream) => set({ upstream })}
+                          options={UPSTREAMS}
+                        />
+                        <span className="text-xs text-fg-muted">{UPSTREAM_HINT[choice.upstream]}</span>
+                      </div>
+                    )}
+                    {choice.signIn === "provider" && (
+                      <div className="flex flex-col gap-2 rounded-lg bg-subtle p-4">
+                        <SegmentedControl<Provider>
+                          label="Your provider"
+                          className="max-w-full flex-wrap"
+                          value={choice.provider}
+                          onChange={(provider) => set({ provider })}
+                          options={UPSTREAMS.slice(2) as Array<{ value: Provider; label: string }>}
+                        />
+                        <span className="text-xs text-fg-muted">
+                          The <Link to="/sign-in">sign-in guide</Link> shows what to register at {UPSTREAMS.find((u) => u.value === choice.provider)!.label}.
+                        </span>
+                      </div>
+                    )}
+                    {choice.signIn === "existing" && (
+                      <div className="flex flex-col gap-3 rounded-lg bg-subtle p-4">
+                        <SegmentedControl label="Which one" value={choice.existing} onChange={(existing) => set({ existing })} options={EXISTING} />
+                        <TextField
+                          label={choice.existing === "keycloak" ? "Its realm's address" : "Its address"}
+                          mono
+                          value={choice.issuer}
+                          onChange={(e) => set({ issuer: e.target.value })}
+                          placeholder={choice.existing === "keycloak" ? "https://auth.example.com/realms/openasy" : "https://id.example.com"}
+                          hint="The issuer: the address people sign in at, as the products will reach it."
+                          spellCheck={false}
+                          autoComplete="off"
+                        />
+                      </div>
+                    )}
                   </div>
-                )}
-              </Part>
-
-              <Part n={4} title="Options" hint="Each is set up well already: change only what you need.">
+                </Options>
+                <Options
+                  title="HTTPS"
+                  summary={
+                    choice.proxy === "caddy"
+                      ? `Caddy, ${CERTIFICATES.find((c) => c.value === choice.certificates)!.title}`
+                      : PROXIES.find((p) => p.value === choice.proxy)!.title
+                  }
+                >
+                  <div className="flex flex-col gap-3">
+                    <div role="radiogroup" aria-label="HTTPS" className="grid gap-3 sm:grid-cols-2">
+                      {PROXIES.map((o) => (
+                        <Choice
+                          key={o.value}
+                          name="proxy"
+                          checked={choice.proxy === o.value}
+                          onChange={() => set({ proxy: o.value })}
+                          title={o.title}
+                          text={o.text}
+                        />
+                      ))}
+                    </div>
+                    {choice.proxy === "caddy" && (
+                      <div role="radiogroup" aria-label="Certificates" className="grid gap-3 sm:grid-cols-2">
+                        {CERTIFICATES.map((o) => (
+                          <Choice
+                            key={o.value}
+                            name="certificates"
+                            checked={choice.certificates === o.value}
+                            onChange={() => set({ certificates: o.value })}
+                            title={o.title}
+                            text={o.text}
+                          />
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                </Options>
                 <Options title="Your brand" summary={brandSummary || "OpenAsy's own"}>
                   <div className="flex flex-col gap-4">
                     <p className="m-0 text-sm text-fg-muted">
@@ -558,60 +532,140 @@ export default function InstallPage() {
                     text="Scrapes /metrics of every product you picked, until OpenAsy Metrics ships."
                   />
                 </Options>
-              </Part>
-            </div>
+              </>
+            )}
+          </Part>
 
-            <aside aria-label="Your setup" className="flex flex-col gap-4 rounded-xl border border-line bg-surface p-5 lg:sticky lg:top-20">
-              <div className="flex items-baseline justify-between gap-2">
-                <h2 className="m-0 text-lg font-semibold">Your setup</h2>
-                <span className="text-sm text-fg-muted">{out.services.length} services</span>
-              </div>
-              <ul aria-label="How it fits together" className="m-0 flex list-none flex-col gap-2 p-0 text-sm">
-                {out.wiring.length ? (
-                  out.wiring.map((w) => (
-                    <li key={w.title}>
-                      <span className="font-semibold">{w.title}</span> <span className="text-fg-muted">{w.text}</span>
-                    </li>
-                  ))
-                ) : (
-                  <li className="text-fg-muted">Pick a product to begin.</li>
+          <Part n={3} title="Start it">
+            {!picked.length ? (
+              <p className="m-0 text-fg-muted">Pick something to do first.</p>
+            ) : (
+              <ol aria-label="Steps to start" className="m-0 flex list-none flex-col gap-6 p-0">
+                {place === "server" && (
+                  <li>
+                    <p className="m-0 font-semibold">Point your domain at the server</p>
+                    <p className="mt-0.5 mb-0 text-fg-muted">
+                      Add a DNS record for <code className="font-mono text-sm">*.{domain}</code> with the server's IP address. The server needs Docker
+                      {out.ports?.length ? ", with these ports open:" : "."}
+                    </p>
+                    {!!out.ports?.length && (
+                      <ul className="mt-1.5 mb-0 pl-5 text-fg-muted">
+                        {out.ports.map((p) => (
+                          <li key={p}>{p}</li>
+                        ))}
+                      </ul>
+                    )}
+                  </li>
                 )}
-              </ul>
-              <Button
-                variant="primary"
-                icon={<FolderDown />}
-                onClick={() => downloadZip(out, "openasy", pictures)}
-                disabled={!choice.products.length || !ready}
-              >
-                Download openasy.zip
-              </Button>
-              <button type="button" onClick={fresh} className="inline-flex items-center gap-1.5 self-start text-xs text-fg-muted hover:text-fg">
-                <RefreshCw aria-hidden className="size-3.5" />
-                Make new secrets
-              </button>
-            </aside>
-          </div>
+                <li>
+                  <p className="m-0 font-semibold">Download the folder and unzip it{place === "server" ? " on the server" : ""}</p>
+                  <p className="mt-0.5 mb-3 text-fg-muted">Its keys are made in this browser and never sent.</p>
+                  <Button variant="primary" icon={<FolderDown />} onClick={() => downloadZip(out, "openasy", pictures)} disabled={!ready}>
+                    Download openasy.zip
+                  </Button>
+                  {place === "server" && !choice.domain.trim() && <p className="mt-2 mb-0 text-sm text-warning-text">Enter your domain first.</p>}
+                </li>
+                <li>
+                  <p className="m-0 font-semibold">Run one command in it</p>
+                  <Command code="docker compose run --rm setup" />
+                  <div className="mt-2 overflow-x-auto rounded-lg bg-[#0f1724] p-4 font-mono text-[13px] leading-6 text-[#e8eef7]">
+                    <p className="m-0 text-[#93a2bd]">What you will see</p>
+                    {products.slice(0, 5).map((id) => (
+                      <p key={id} className="m-0">
+                        <span className="text-[#4cc38a]">✓</span> {PRODUCTS[id].name}
+                      </p>
+                    ))}
+                    {products.length > 5 && <p className="m-0 text-[#93a2bd]">and {products.length - 5} more</p>}
+                    <p className="mt-2 mb-0">Ready. Open this link to choose your password:</p>
+                    <p className="m-0 text-[#7aa7ff]">{opens}/?link=…</p>
+                  </div>
+                </li>
+                <li>
+                  <p className="m-0 font-semibold">Open the link it prints</p>
+                  <p className="mt-0.5 mb-0 text-fg-muted">
+                    You choose your password there: you are the owner
+                    {local ? (
+                      <>
+                        , and sign in as <code className="font-mono text-sm">{LOCAL_OWNER}</code>
+                      </>
+                    ) : null}
+                    .{products.length > 1 && products.includes("identity") ? " The other products then sign you in by themselves." : ""} There is no default
+                    password.
+                  </p>
+                  {(local || (choice.proxy === "caddy" && choice.certificates === "internal")) && (
+                    <p className="mt-1.5 mb-0 text-fg-muted">
+                      Your browser warns about the certificate the first time, because this install makes its own. README.md in the folder says how to trust it.
+                    </p>
+                  )}
+                  {has("passwords") && (
+                    <p className="mt-1.5 mb-0 text-fg-muted">
+                      Passwords needs a few more steps, since only you may hold your vaults' keys: README.md has them.
+                    </p>
+                  )}
+                </li>
+              </ol>
+            )}
+          </Part>
+        </div>
 
-          <section aria-labelledby="prod-steps" className="mt-10 rounded-xl border border-line bg-surface p-6 sm:p-8">
-            <h2 id="prod-steps" className="mt-0 mb-5 text-lg font-semibold">
-              Steps to start
-            </h2>
-            <Steps steps={out.steps} empty="Pick a product first." />
-          </section>
-          <section aria-labelledby="prod-files" className="mt-10">
-            <div className="mb-3 flex flex-wrap items-baseline justify-between gap-3">
-              <h2 id="prod-files" className="m-0 text-lg font-semibold">
-                What is in the folder
-              </h2>
-              <span className="text-sm text-fg-subtle">Read, copy or download any file</span>
-            </div>
+        <aside aria-label="Your setup" className="hidden flex-col gap-4 rounded-xl border border-line bg-surface p-5 lg:sticky lg:top-20 lg:flex">
+          <h2 className="m-0 text-lg font-semibold">Your setup</h2>
+          {picked.length ? (
+            <ul aria-label="Picked products" className="m-0 flex list-none flex-col gap-1 p-0">
+              {products.map((id) => {
+                const Icon = PRODUCTS[id].icon;
+                const added = id === "identity" && viaIdentity;
+                return (
+                  <li key={id} className="flex min-h-8 items-center gap-2 text-sm">
+                    <Icon aria-hidden className="size-4 shrink-0 text-accent-text" />
+                    <span className="grow font-medium">
+                      {PRODUCTS[id].name}
+                      {added && <span className="block text-xs font-normal text-fg-muted">Added, so you sign in once</span>}
+                    </span>
+                    {!added && (
+                      <button
+                        type="button"
+                        aria-label={`Remove ${PRODUCTS[id].name}`}
+                        onClick={() => toggle(id, false)}
+                        className="grid size-7 place-items-center rounded text-fg-muted hover:bg-subtle hover:text-fg"
+                      >
+                        <X aria-hidden className="size-3.5" />
+                      </button>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          ) : (
+            <p className="m-0 text-sm text-fg-muted">Nothing picked yet.</p>
+          )}
+          <p className="m-0 border-t border-line pt-3 text-sm text-fg-muted">
+            {place === "here" ? "On this computer" : choice.domain ? `On your server, ${domain}` : "On your server"}
+          </p>
+          <Button variant="primary" icon={<FolderDown />} onClick={() => downloadZip(out, "openasy", pictures)} disabled={!ready}>
+            Download openasy.zip
+          </Button>
+        </aside>
+      </div>
+
+      {picked.length > 0 && (
+        <details className="mt-8">
+          <summary className="cursor-pointer font-semibold">See every file in the folder</summary>
+          <div className="mt-4 flex flex-col gap-3">
+            <button type="button" onClick={fresh} className="inline-flex items-center gap-1.5 self-start text-sm text-fg-muted hover:text-fg">
+              <RefreshCw aria-hidden className="size-3.5" />
+              Make new secrets
+            </button>
             <Files out={out} folder="openasy" pictures={pictures} />
-          </section>
-        </>
+          </div>
+        </details>
       )}
-
-      <p className="mt-8 mb-0 text-xs text-fg-muted">
-        Keys and secrets are made in this browser with crypto.getRandomValues and never sent. Nothing is kept after you leave.
+      <p className="mt-6 mb-0 text-sm text-fg-muted">
+        Looking for something else?{" "}
+        <Link to="/products" className="underline">
+          See every product
+        </Link>
+        , also the ones being built.
       </p>
     </Section>
   );

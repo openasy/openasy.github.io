@@ -29,7 +29,6 @@ import SignIn from "./routes/sign-in";
 import Install from "./routes/install";
 import { PLANS, SUPPORT_EMAIL } from "./data/support";
 import { atLeast, readiness, withStatus } from "./data/status";
-import { INSTALLABLE } from "./data/install";
 
 const Stub = createRoutesStub([
   { path: "/", Component: Home },
@@ -73,8 +72,8 @@ describe("data", () => {
 
   it("builds one service and one volume per product", () => {
     const yaml = composeFor(["vpn", "logs"]);
-    expect(yaml).toContain("image: ghcr.io/openasy/vpn:0.13.0");
-    expect(yaml).toContain("image: ghcr.io/openasy/vpn-server:0.13.0");
+    expect(yaml).toContain("image: ghcr.io/openasy/vpn:0.14.0");
+    expect(yaml).toContain("image: ghcr.io/openasy/vpn-server:0.14.0");
     // Sign-in: no admin token, a secrets key, and the address cookies and passkeys are bound to.
     expect(yaml).not.toContain("ADMIN_TOKEN");
     expect(yaml).toContain("VPN_PUBLIC_URL: http://localhost:8443");
@@ -88,7 +87,7 @@ describe("data", () => {
 describe("pages", () => {
   it("home lists every goal and every product", () => {
     open("/");
-    expect(h1()).toHaveTextContent("Open-source tools. Built with care. Run on your terms.");
+    expect(h1()).toHaveTextContent("Your company's tools, on your own servers.");
     // The product count is a catalog, not the pitch.
     expect(document.body).not.toHaveTextContent(/released and free to run today/);
     for (const g of GOALS) expect(screen.getAllByRole("link", { name: new RegExp(g.title) }).length).toBeGreaterThan(0);
@@ -190,7 +189,7 @@ describe("pages", () => {
 
   it("the VPN product page shows what works, what it is built on and how to connect", () => {
     open("/products/vpn");
-    expect(screen.getByText("Preview 0.13.0")).toBeInTheDocument();
+    expect(screen.getByText("Preview 0.14.0")).toBeInTheDocument();
     expect(screen.getByRole("list", { name: "Features" })).toHaveTextContent("Command line tool, openasy-vpn");
     expect(screen.getByRole("list", { name: "Features" })).not.toHaveTextContent("(not yet)");
     expect(screen.getByRole("link", { name: "OpenVPN" })).toBeInTheDocument();
@@ -207,7 +206,7 @@ describe("pages", () => {
     expect(tabs.map((t) => t.textContent)).toEqual(["One host", "Panel inside, server at the edge", "Several locations"]);
     // One host: the server runs next to the panel, in VPN's own file.
     await userEvent.click(screen.getByRole("button", { name: "Open products/vpn.yaml" }));
-    expect(screen.getByLabelText("products/vpn.yaml")).toHaveTextContent("ghcr.io/openasy/vpn-server:0.13.0");
+    expect(screen.getByLabelText("products/vpn.yaml")).toHaveTextContent("ghcr.io/openasy/vpn-server:0.14.0");
     expect(screen.getByRole("radio", { name: /An Identity or Keycloak you already run/ })).toBeInTheDocument();
 
     // Several locations: a folder per server, each reaching the panel over HTTPS.
@@ -270,46 +269,49 @@ describe("pages", () => {
     expect(screen.getByRole("link", { name: "samlify" })).toBeInTheDocument();
   });
 
-  it("the install page offers the dev setup first, then a setup for production", async () => {
+  it("the install page asks what to do and where, then gives one folder and one command", async () => {
     open("/install");
+    expect(screen.getByRole("radio", { name: /On this computer/ })).toBeChecked();
+    expect(screen.queryByRole("list", { name: "Steps to start" })).not.toBeInTheDocument();
+    // A purpose picks its products, and Identity comes along so people sign in once.
+    await userEvent.click(screen.getByRole("button", { name: /Keep track of customers/ }));
+    const setup = () => screen.getByRole("list", { name: "Picked products" });
+    for (const name of ["Identity", "CRM", "Helpdesk"]) expect(setup()).toHaveTextContent(name);
+    expect(screen.getByRole("list", { name: "Steps to start" })).toHaveTextContent("docker compose run --rm setup");
+    expect(screen.getAllByRole("button", { name: "Download openasy.zip" })[0]).toBeEnabled();
     const compose = () => screen.getByLabelText("compose.yaml").textContent ?? "";
-    // It opens on the dev setup: everything released, wired by its setup container.
-    expect(screen.getByRole("radio", { name: "Try it locally" })).toBeChecked();
-    expect(compose()).toContain("name: openasy-dev");
-    expect(within(screen.getByRole("list", { name: "Files" })).getByRole("button", { name: "Open setup/setup.ts" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Download openasy-dev.zip" })).toBeEnabled();
-    expect(screen.getByRole("list", { name: "Steps to start" })).toHaveTextContent("docker compose up -d && docker compose logs -f setup");
-    // Opened from the other computers on the network, the products get names under a domain of its own.
-    await userEvent.click(screen.getByRole("radio", { name: "Other computers too" }));
-    expect(screen.getByLabelText("Domain")).toHaveValue("openasy.internal");
-    expect(compose()).toContain("- id.openasy.internal");
-    expect(screen.getByRole("heading", { name: "Four steps" })).toBeInTheDocument();
-    await userEvent.click(screen.getByRole("radio", { name: "This computer" }));
-    expect(compose()).toContain("- id.localhost");
+    expect(compose()).toContain('"127.0.0.1:8443:8443"');
 
-    await userEvent.click(screen.getByRole("radio", { name: "Production" }));
-    expect(compose()).toContain("- { path: products/vpn.yaml, project_directory: . }");
-    // Only released products can be picked.
-    const products = within(screen.getByRole("group", { name: "Products" }));
-    expect(products.getAllByRole("checkbox")).toHaveLength(INSTALLABLE.length);
-    await userEvent.click(products.getByRole("checkbox", { name: /Infrastructure/ }));
-    expect(compose()).toContain("- { path: products/infra.yaml, project_directory: . }");
-    await userEvent.click(screen.getByRole("radio", { name: /Keycloak, ready for OpenAsy/ }));
-    expect(compose()).toContain("- { path: products/keycloak.yaml, project_directory: . }");
-    // Every file is in one folder: pick one to read, copy or download it. Secrets are made once the page runs.
+    // On a server the domain is all it needs; the ports follow the products.
+    await userEvent.click(screen.getByRole("radio", { name: /On my server/ }));
+    expect(screen.getAllByRole("button", { name: "Download openasy.zip" })[0]).toBeDisabled();
+    await userEvent.type(screen.getByLabelText("Your domain"), "acme.com");
+    await userEvent.type(screen.getByLabelText("Your email"), "ada@acme.com");
+    expect(screen.getAllByRole("button", { name: "Download openasy.zip" })[0]).toBeEnabled();
+    expect(compose()).toContain("OPENASY_OWNER: ada@acme.com");
+    await userEvent.click(screen.getByRole("button", { name: /Secure remote access/ }));
+    expect(screen.getByRole("list", { name: "Steps to start" })).toHaveTextContent("UDP 1194 for the VPN");
+
+    // Every released product can be picked one by one.
+    await userEvent.click(screen.getByRole("button", { name: "Choose products one by one" }));
+    expect(screen.getAllByRole("checkbox", { name: new RegExp(PRODUCTS.uptime.name) }).length).toBeGreaterThan(0);
+
+    // Every file is in one folder, and the secrets are made once the page runs.
     const files = within(screen.getByRole("list", { name: "Files" }));
-    // Each product is a file of its own, with its containers, settings and secrets (ADR 0054).
-    await userEvent.click(files.getByRole("button", { name: "Open products/vpn.yaml" }));
-    expect(screen.getByLabelText("products/vpn.yaml")).toHaveTextContent("OPENASY_OIDC_ISSUER: https://auth.example.com/realms/openasy");
     await userEvent.click(files.getByRole("button", { name: "Open keys/openasy-kek" }));
     expect(screen.getByLabelText("keys/openasy-kek")).toHaveTextContent(/^[0-9a-f]{64}$/);
-    expect(screen.getByRole("button", { name: "Download keys/openasy-kek" })).toBeInTheDocument();
-    expect(screen.getByRole("list", { name: "Steps to start" })).toHaveTextContent("openasy-realm.json");
     // The brand goes into openasy.env, which every product loads.
     await userEvent.click(screen.getByText("Your brand"));
     await userEvent.type(screen.getByLabelText("Organization"), "Acme Corp");
     await userEvent.click(files.getByRole("button", { name: "Open openasy.env" }));
     expect(screen.getByLabelText("openasy.env")).toHaveTextContent("OPENASY_ORGANIZATION='Acme Corp'");
+  });
+
+  it("a link to the install page picks its products", () => {
+    window.history.replaceState(null, "", "/install?products=vpn");
+    open("/install");
+    expect(screen.getByRole("list", { name: "Picked products" })).toHaveTextContent("VPN");
+    window.history.replaceState(null, "", "/");
   });
 
   it("a product's page says what problem it solves, how it works, what it checks and where it shows it", async () => {

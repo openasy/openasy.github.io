@@ -8,6 +8,7 @@ import { Button, SegmentedControl, TextField } from "@openasy/ui";
 import {
   CERTIFICATES,
   Choice,
+  Command,
   EXISTING,
   Files,
   Options,
@@ -272,14 +273,25 @@ export function ProductSetup({ id, layout = "one-host" }: { id: Installable; lay
       </section>
 
       <section aria-labelledby={`steps-${id}`} className="rounded-xl border border-line bg-surface p-5 sm:p-6">
-        <h3 id={`steps-${id}`} className="mt-0 mb-5 text-lg font-semibold">
-          Steps to start
+        <h3 id={`steps-${id}`} className="mt-0 mb-2 text-lg font-semibold">
+          Start it
         </h3>
-        <Steps
-          steps={out.steps.map((s, i) =>
-            i === 0 ? { ...s, text: s.text.replaceAll("openasy.zip", `${folder}.zip`).replaceAll("its openasy folder", `its ${folder} folder`) } : s,
-          )}
-        />
+        <p className="mt-0 mb-2 text-fg-muted">
+          {out.addresses.length > 0 && `Point ${out.addresses.join(", ")} at the server, unzip the folder there, and run one command in it. `}
+          It starts {name}, connects it and prints the link you choose your password with.
+        </p>
+        <Command code="docker compose run --rm setup" />
+        {!!out.ports?.length && <p className="mt-2 mb-0 text-sm text-fg-muted">Open towards the server: {out.ports.join("; ")}.</p>}
+        <details className="mt-5">
+          <summary className="cursor-pointer font-semibold">Step by step, by hand, and what is left to you</summary>
+          <div className="mt-4">
+            <Steps
+              steps={out.steps.map((s, i) =>
+                i === 0 ? { ...s, text: s.text.replaceAll("openasy.zip", `${folder}.zip`).replaceAll("its openasy folder", `its ${folder} folder`) } : s,
+              )}
+            />
+          </div>
+        </details>
       </section>
 
       <section aria-labelledby={`files-${id}`}>

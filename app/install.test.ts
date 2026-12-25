@@ -55,7 +55,8 @@ describe("install builder", () => {
     expect(file(out, "compose.yaml")).toContain(
       "include:\n  - { path: products/identity.yaml, project_directory: . }\n  - { path: products/vpn.yaml, project_directory: . }\n",
     );
-    expect(file(out, "compose.yaml")).not.toContain("environment:");
+    // Only setup keeps a setting there: whose install it is.
+    expect(file(out, "compose.yaml").match(/environment:/g)).toHaveLength(1);
     expect(service(file(out, "products/vpn.yaml"), "vpn-server")).toContain("image: ghcr.io/openasy/vpn-server:");
     expect(out.files.map((f) => f.name)).not.toContain(".env");
     expect(envOf(out, "identity")).toMatch(/^IDENTITY_PUBLIC_URL=https:\/\/id\.example\.com$/m);
@@ -397,8 +398,8 @@ describe("install builder", () => {
     expect(file(out, "keys/stalwart.env")).toMatch(/^STALWART_RECOVERY_ADMIN=admin:[0-9a-f]{32}$/);
     expect(file(out, "config/calendar/calendar.yaml")).toBe(CONFIGS.calendar!.content);
     const text = out.steps.map((x) => `${x.text}\n${x.code ?? ""}`).join("\n");
-    expect(text).toContain("mail node server/stalwart-setup.ts");
-    expect(text).toContain("calendar node server/stalwart-setup.ts");
+    expect(text).toContain("mail /nodejs/bin/node server/stalwart-setup.ts");
+    expect(text).toContain("calendar /nodejs/bin/node server/stalwart-setup.ts");
   });
 
   it("Chat brings Synapse on its own PostgreSQL, and Meet brings LiveKit, Redis and Egress with one shared secret", () => {
@@ -449,6 +450,46 @@ describe("install builder", () => {
       expect(file(out, `config/${PARTS[id].service}/${PARTS[id].service}.yaml`), id).toBe(CONFIGS[id]!.content);
       expect(envOf(out, PARTS[id].service), id).toMatch(new RegExp(`^${PARTS[id].prefix}CONFIG=/config/${PARTS[id].service}\\.yaml$`, "m"));
     }
+  });
+
+  it("one command starts and connects everything: setup is in the folder, and nothing else starts it", () => {
+    const out = buildInstall({ ...DEFAULT_CHOICE, products: ["identity", "crm", "vpn"], owner: "ada@acme.com" }, secrets);
+    const setup = service(file(out, "compose.yaml"), "setup");
+    expect(setup).toContain("profiles: [setup]");
+    expect(setup).toContain("OPENASY_OWNER: ada@acme.com");
+    expect(out.services).not.toContain("setup");
+    // What setup needs to know of each product is on its x-openasy line.
+    expect(file(out, "products/crm.yaml")).toContain('x-openasy: {"name":"CRM","url":"https://crm.example.com"');
+    expect(file(out, "products/vpn.yaml")).toContain('"fills":{"VPN_ENROLL_TOKEN":"VPN_ENROLL_TOKEN"}');
+    expect(file(out, "setup/setup.ts")).toContain("docker compose run --rm setup");
+    expect(file(out, "README.md")).toContain("docker compose run --rm setup");
+    expect(out.ports).toEqual(["TCP 80 and 443", "UDP 1194 for the VPN"]);
+  });
+
+  it("without an owner's address setup asks for it", () => {
+    const out = buildInstall({ ...DEFAULT_CHOICE, products: ["crm"], signIn: "own" }, secrets);
+    expect(service(file(out, "compose.yaml"), "setup")).toContain('OPENASY_OWNER: "${OPENASY_OWNER:-}"');
+  });
+
+  it("on the reader's own computer only this computer reaches the products, on port 8443 with their own certificates", () => {
+    const out = buildInstall({ ...DEFAULT_CHOICE, products: ["identity", "crm", "mail", "files", "chat"], domain: "example.com", local: true }, secrets);
+    const compose = all(out);
+    expect(service(compose, "caddy")).toContain('- "127.0.0.1:8443:8443"');
+    expect(service(compose, "caddy")).not.toContain('"443:443"');
+    // Stalwart's own admin would take the same port.
+    expect(service(compose, "stalwart")).not.toContain(":8443:443");
+    expect(file(out, "config/Caddyfile")).toContain("https_port 8443");
+    expect(file(out, "config/Caddyfile")).toContain("crm.localhost:8443 {");
+    expect(compose).toContain("CRM_PUBLIC_URL: https://crm.localhost:8443");
+    expect(compose).toContain("FILES_OPENCLOUD_PUBLIC_URL: https://cloud.localhost:8443");
+    expect(file(out, "config/chat/synapse/homeserver.yaml")).toContain("public_baseurl: https://matrix.localhost:8443/");
+    expect(out.ports).toEqual([]);
+  });
+
+  it("Mail on a server starts with the reader's own domain", () => {
+    const out = buildInstall({ ...DEFAULT_CHOICE, products: ["identity", "mail"], domain: "acme.com" }, secrets);
+    expect(file(out, "config/mail/mail.yaml")).toContain("- name: acme.com");
+    expect(out.ports).toContain("TCP 25, 465, 587 and 993 for mail");
   });
 
   it("an empty choice still writes a valid file", () => {

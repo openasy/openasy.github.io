@@ -1,28 +1,27 @@
 import { useState } from "react";
 import { Link } from "react-router";
-import { ArrowRight, KeyRound, Scale, Server, ShieldCheck, WifiOff } from "lucide-react";
+import { ArrowRight, ChevronDown, KeyRound, Scale, Server, ShieldCheck, WifiOff } from "lucide-react";
 import { PRODUCT_IDS, PRODUCTS, cn, type ProductGroup } from "@openasy/ui";
-import { GOALS } from "../data/goals";
+import { COMPANY_GROUPS, PURPOSES } from "../data/purposes";
 import { MAC_APPS } from "../data/apps";
 import { PRINCIPLES } from "../data/principles";
 import { CLAIMS } from "../data/evidence";
 import { statusFor } from "../data/status";
 import { TRY_PRODUCTS, tryCommand } from "../data/try";
 import { hasScreenshot, screenshot } from "../data/products";
-import { ButtonLink, Section } from "../components/site";
-import { GoalCard } from "../components/cards";
+import { Section } from "../components/site";
 import { CopyButton } from "../components/setup";
 
-const TITLE = "OpenAsy · Open-source tools to run and secure your infrastructure";
+const TITLE = "OpenAsy · Open-source tools for your company, on your own servers";
 const DESCRIPTION =
-  "Open-source tools for running and securing your infrastructure, built with a focus on reliability, maintainability and clear documentation. Start with what you need and run it on your own infrastructure.";
+  "Open-source products for IT, security, people, sales and finance that run on your own servers and work together. Start with one, add another when you need it. Every feature is free.";
 
 export function meta() {
   return [
     { title: TITLE },
     { name: "description", content: DESCRIPTION },
     { property: "og:type", content: "website" },
-    { property: "og:title", content: "Open-source tools. Built with care. Run on your terms." },
+    { property: "og:title", content: "Your company's tools, on your own servers." },
     { property: "og:description", content: DESCRIPTION },
     { name: "twitter:card", content: "summary" },
   ];
@@ -41,11 +40,27 @@ export const GROUPS: Array<{ id: ProductGroup; name: string; text: string }> = [
 
 const PROMISES = [
   { icon: Scale, title: "Every feature free", text: "AGPL-3.0, no enterprise edition, no licence key." },
-  { icon: WifiOff, title: "Runs air-gapped", text: "No telemetry, no CDN, nothing leaves your network." },
-  { icon: Server, title: "One container each", text: "SQLite by default; back up one volume per product." },
+  { icon: WifiOff, title: "Stays on your network", text: "No telemetry, no CDN. Products go outside only to look things up, such as exchange rates." },
+  { icon: Server, title: "One container per product", text: "Data in SQLite. A few, such as Mail and Chat, bring the open-source server they run on." },
   { icon: KeyRound, title: "One sign-in", text: "Identity, Keycloak or Entra ID, with MFA and passkeys." },
   { icon: ShieldCheck, title: "Signed releases", text: "Images signed with cosign, with an SBOM and SLSA provenance." },
 ];
+
+/** The marks of a purpose's products, in the colour of its group. */
+export function PurposeIcons({ ids }: { ids: readonly (keyof typeof PRODUCTS)[] }) {
+  return (
+    <span aria-hidden className="flex gap-1.5">
+      {ids.map((id) => {
+        const Icon = PRODUCTS[id].icon;
+        return (
+          <span key={id} className="grid size-8 place-items-center rounded-lg bg-tone-soft text-tone">
+            <Icon className="size-4" />
+          </span>
+        );
+      })}
+    </span>
+  );
+}
 
 /** Pick a product: the command that starts it on this computer, next to the screen it opens. */
 function TryIt() {
@@ -125,106 +140,157 @@ function TryIt() {
 }
 
 export default function Home() {
+  const [shown, setShown] = useState<ProductGroup[]>([]);
   return (
     <>
-      <Section className="pt-14 pb-14 sm:pt-20" labelledBy="hero">
-        <div className="max-w-3xl">
-          <h1 id="hero" className="m-0 text-4xl leading-[1.08] font-semibold tracking-tight sm:text-6xl">
-            Open-source tools. Built with care. Run on your terms.
-          </h1>
-          <p className="mt-5 mb-0 max-w-2xl text-lg leading-relaxed text-fg-muted">
-            Tools for running and securing your infrastructure, on your own servers. Start with one: each is a single container.
-          </p>
-          <div className="mt-7 flex flex-col gap-3 sm:flex-row">
-            <a
-              href="#try"
-              style={{ color: "var(--oa-accent-contrast)" }}
-              className="inline-flex h-11 items-center justify-center gap-2 rounded-md bg-accent px-5 font-semibold no-underline hover:bg-accent-hover"
-            >
-              Try one now
-            </a>
-            <Link
-              to="/install"
-              className="inline-flex h-11 items-center justify-center rounded-md border border-line-strong bg-surface px-5 font-medium text-fg no-underline hover:bg-subtle"
-            >
-              Install for your team
-            </Link>
+      <div className="band-hero">
+        <Section className="pt-14 pb-20 sm:pt-20" labelledBy="hero">
+          <div className="max-w-3xl">
+            <h1 id="hero" className="m-0 text-4xl leading-[1.08] font-semibold tracking-tight sm:text-6xl">
+              Your company's tools, on your own servers.
+            </h1>
+            <p className="mt-5 mb-0 max-w-2xl text-lg leading-relaxed text-fg-muted">
+              Open-source products for IT, security, people, sales and finance. Start with one. Add another and they already know each other. Every feature is
+              free.
+            </p>
+            <div className="mt-7 flex flex-col gap-3 sm:flex-row">
+              <a
+                href="#try"
+                style={{ color: "var(--oa-accent-contrast)" }}
+                className="inline-flex h-11 items-center justify-center gap-2 rounded-md bg-accent px-5 font-semibold no-underline hover:bg-accent-hover"
+              >
+                Try one now
+              </a>
+              <Link
+                to="/install"
+                className="inline-flex h-11 items-center justify-center rounded-md border border-line-strong bg-surface px-5 font-medium text-fg no-underline hover:bg-subtle"
+              >
+                Install for your team
+              </Link>
+            </div>
           </div>
-        </div>
-        <div className="mt-12">
-          <TryIt />
-        </div>
-      </Section>
+          <div className="mt-12">
+            <TryIt />
+          </div>
+        </Section>
+      </div>
 
-      <Section className="pt-10" labelledBy="goals">
-        <h2 id="goals" className="m-0 text-3xl font-semibold tracking-tight sm:text-4xl">
-          What do you need to do?
-        </h2>
-        <p className="mt-3 max-w-2xl text-base text-fg-muted">Each guide names the fewest products that do the job, and installs them step by step.</p>
-        <ul className="mt-8 grid list-none gap-4 p-0 sm:grid-cols-2 lg:grid-cols-4">
-          {GOALS.map((g) => (
-            <GoalCard key={g.id} goal={g} />
+      <div className="band">
+        <Section className="py-20" labelledBy="goals">
+          <h2 id="goals" className="m-0 text-3xl font-semibold tracking-tight sm:text-4xl">
+            What do you need to do?
+          </h2>
+          <p className="mt-3 max-w-2xl text-base text-fg-muted">Pick one and get the fewest products that do it, ready to install.</p>
+          {PURPOSES.map((g) => (
+            <div key={g.id} className={cn("mt-8", g.id === "company" && "tone-company")}>
+              <h3 className="m-0 flex items-center gap-2.5 text-lg font-semibold">
+                <span aria-hidden className="h-5 w-1 rounded-full bg-tone" />
+                {g.title}
+              </h3>
+              <ul className="mt-3 mb-0 grid list-none gap-3 p-0 sm:grid-cols-2 lg:grid-cols-4">
+                {g.items.map((p) => (
+                  <li key={p.id}>
+                    <Link
+                      to={`/install?products=${p.products.join(",")}`}
+                      className="flex h-full flex-col gap-1 rounded-xl border border-line bg-canvas p-4 text-fg no-underline hover:border-tone hover:shadow-raised"
+                    >
+                      <PurposeIcons ids={p.products} />
+                      <span className="mt-1.5 font-semibold">{p.title}</span>
+                      <span className="text-sm text-fg-muted">{p.ask}</span>
+                      <span className="mt-auto flex items-center gap-1.5 pt-2 text-sm font-medium text-tone">
+                        {p.products.map((id) => PRODUCTS[id].name).join(", ")}
+                      </span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </div>
           ))}
-        </ul>
-      </Section>
+          <p className="mt-6 mb-0">
+            <Link to="/goals">Read the step by step guides</Link>
+          </p>
+        </Section>
+      </div>
 
-      <Section className="pt-24" labelledBy="catalog">
-        <h2 id="catalog" className="m-0 text-3xl font-semibold tracking-tight sm:text-4xl">
-          All {PRODUCT_IDS.length} products
-        </h2>
-        <p className="mt-3 max-w-2xl text-base text-fg-muted">
-          Each runs on its own, with its own data and API. Linked, they share sign-in, hosts, people and alerts.
-        </p>
-        {/* Columns rather than a grid, so short groups fill the space under long ones. */}
-        <div className="mt-8 columns-1 gap-8 sm:columns-2 lg:columns-4">
-          {GROUPS.map((g) => {
-            const ids = PRODUCT_IDS.filter((id) => PRODUCTS[id].group === g.id);
-            return (
-              <div key={g.id} className="mb-8 break-inside-avoid">
-                <h3 className="m-0 text-base font-semibold">
-                  {g.name} <span className="font-normal text-fg-subtle">{ids.length}</span>
-                </h3>
-                <ul aria-label={`All ${g.name} products`} className="mt-3 mb-0 flex list-none flex-col gap-1.5 p-0">
-                  {ids.map((id) => (
-                    <li key={id}>
-                      <Link to={`/products/${id}`} className="text-fg no-underline hover:text-accent-text hover:underline">
-                        {PRODUCTS[id].name}
-                      </Link>
-                      {statusFor(id).status !== "Preview" && <span className="ml-2 text-xs text-fg-subtle">{statusFor(id).status}</span>}
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            );
-          })}
-        </div>
-        <div className="mt-2 border-t border-line pt-6">
-          <h3 className="m-0 text-base font-semibold">
-            Mac apps <span className="font-normal text-fg-subtle">{MAC_APPS.length}</span>
-          </h3>
-          <p className="mt-1 mb-0 text-sm text-fg-muted">Native apps that run on your Mac, with no server or account.</p>
-          <ul aria-label="All Mac apps" className="mt-3 mb-0 flex list-none flex-wrap gap-x-6 gap-y-1.5 p-0">
-            {MAC_APPS.map((a) => (
-              <li key={a.id}>
-                <Link to={`/apps/${a.id}`} className="text-fg no-underline hover:text-accent-text hover:underline">
-                  {a.name}
-                </Link>
-                {a.status !== "Preview" && <span className="ml-2 text-xs text-fg-subtle">{a.status}</span>}
-              </li>
-            ))}
-          </ul>
-        </div>
-      </Section>
+      <div className="band-list">
+        <Section className="py-20" labelledBy="catalog">
+          <h2 id="catalog" className="m-0 text-3xl font-semibold tracking-tight sm:text-4xl">
+            All {PRODUCT_IDS.length} products
+          </h2>
+          <p className="mt-3 max-w-2xl text-base text-fg-muted">
+            Each runs on its own, with its own data and API. Linked, they share sign-in, hosts, people and alerts.
+          </p>
+          {/* Columns rather than a grid, so short groups fill the space under long ones. */}
+          <div className="mt-8 columns-1 gap-8 sm:columns-2 lg:columns-4">
+            {GROUPS.map((g) => {
+              const ids = PRODUCT_IDS.filter((id) => PRODUCTS[id].group === g.id);
+              return (
+                <div
+                  key={g.id}
+                  className={cn("break-inside-avoid border-b border-line py-1 sm:mb-8 sm:border-0 sm:py-0", COMPANY_GROUPS.includes(g.id) && "tone-company")}
+                >
+                  <h3 className="m-0 text-base font-semibold">
+                    {/* On a phone a group opens when tapped; on a wider screen every group is open. */}
+                    <button
+                      type="button"
+                      aria-expanded={shown.includes(g.id)}
+                      onClick={() => setShown(shown.includes(g.id) ? shown.filter((x) => x !== g.id) : [...shown, g.id])}
+                      className="flex min-h-11 w-full items-center gap-2 text-left font-semibold sm:hidden"
+                    >
+                      <span aria-hidden className="size-2 rounded-full bg-tone" />
+                      {g.name} <span className="font-normal text-fg-subtle">{ids.length}</span>
+                      <ChevronDown aria-hidden className={cn("ml-auto size-4 text-fg-muted", shown.includes(g.id) && "rotate-180")} />
+                    </button>
+                    <span className="hidden items-center gap-2 sm:flex">
+                      <span aria-hidden className="size-2 rounded-full bg-tone" />
+                      {g.name} <span className="font-normal text-fg-subtle">{ids.length}</span>
+                    </span>
+                  </h3>
+                  <ul
+                    aria-label={`All ${g.name} products`}
+                    className={cn("mt-3 mb-3 list-none flex-col gap-1.5 p-0 sm:mb-0 sm:flex", shown.includes(g.id) ? "flex" : "hidden")}
+                  >
+                    {ids.map((id) => (
+                      <li key={id}>
+                        <Link to={`/products/${id}`} className="text-fg no-underline hover:text-accent-text hover:underline">
+                          {PRODUCTS[id].name}
+                        </Link>
+                        {statusFor(id).status !== "Preview" && <span className="ml-2 text-xs text-fg-subtle">{statusFor(id).status}</span>}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              );
+            })}
+          </div>
+          <div className="mt-2 border-t border-line pt-6">
+            <h3 className="m-0 text-base font-semibold">
+              Mac apps <span className="font-normal text-fg-subtle">{MAC_APPS.length}</span>
+            </h3>
+            <p className="mt-1 mb-0 text-sm text-fg-muted">Native apps that run on your Mac, with no server or account.</p>
+            <ul aria-label="All Mac apps" className="mt-3 mb-0 flex list-none flex-wrap gap-x-6 gap-y-1.5 p-0">
+              {MAC_APPS.map((a) => (
+                <li key={a.id}>
+                  <Link to={`/apps/${a.id}`} className="text-fg no-underline hover:text-accent-text hover:underline">
+                    {a.name}
+                  </Link>
+                  {a.status !== "Preview" && <span className="ml-2 text-xs text-fg-subtle">{a.status}</span>}
+                </li>
+              ))}
+            </ul>
+          </div>
+        </Section>
+      </div>
 
-      <div className="mt-24 border-y border-line bg-surface">
+      <div className="band-promise border-y border-line">
         <Section className="py-20" labelledBy="promises">
           <h2 id="promises" className="m-0 max-w-3xl text-3xl font-semibold tracking-tight sm:text-4xl">
             Free means complete. We sell help, never features.
           </h2>
-          <ul aria-label="What every product promises" className="mt-10 mb-0 grid list-none gap-x-8 gap-y-7 p-0 sm:grid-cols-2 lg:grid-cols-5">
+          <ul aria-label="What every product promises" className="tone-company mt-10 mb-0 grid list-none gap-x-8 gap-y-7 p-0 sm:grid-cols-2 lg:grid-cols-5">
             {PROMISES.map((x) => (
               <li key={x.title} className="flex flex-col gap-1.5">
-                <x.icon aria-hidden className="mb-1 size-5 text-accent-text" />
+                <x.icon aria-hidden className="mb-1 size-5 text-tone" />
                 <span className="font-semibold">{x.title}</span>
                 <span className="text-sm text-fg-muted">{x.text}</span>
               </li>
@@ -247,26 +313,36 @@ export default function Home() {
         </Section>
       </div>
 
-      <Section className="py-20" labelledBy="start">
-        <div className="flex flex-wrap items-center justify-between gap-6">
-          <div className="max-w-2xl">
-            <h2 id="start" className="m-0 text-3xl font-semibold tracking-tight">
-              Ready to run it for your team?
-            </h2>
-            <p className="mt-3 mb-0 text-base text-fg-muted">
-              Pick the products, and get one folder in which they already know each other. If you want a hand, the engineers who build OpenAsy offer support.
-            </p>
+      <div className="band-cta -mb-12">
+        <Section className="py-16" labelledBy="start">
+          <div className="flex flex-wrap items-center justify-between gap-6">
+            <div className="max-w-2xl">
+              <h2 id="start" className="m-0 text-3xl font-semibold tracking-tight">
+                Ready to run it for your team?
+              </h2>
+              <p className="mt-3 mb-0 text-base text-white/85">
+                Pick the products, and get one folder in which they already know each other. If you want a hand, the engineers who build OpenAsy offer support.
+              </p>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <Link
+                to="/install"
+                style={{ color: "#1a3f9e" }}
+                className="inline-flex h-11 items-center rounded-md bg-white px-5 font-semibold no-underline hover:bg-white/90"
+              >
+                Build your install
+              </Link>
+              <Link
+                to="/support"
+                style={{ color: "#ffffff" }}
+                className="inline-flex h-11 items-center rounded-md border border-white/50 px-5 font-medium no-underline hover:bg-white/10"
+              >
+                See support plans
+              </Link>
+            </div>
           </div>
-          <div className="flex flex-wrap gap-2">
-            <ButtonLink to="/install" variant="primary" size="lg">
-              Build your install
-            </ButtonLink>
-            <ButtonLink to="/support" size="lg">
-              See support plans
-            </ButtonLink>
-          </div>
-        </div>
-      </Section>
+        </Section>
+      </div>
     </>
   );
 }

@@ -1,9 +1,10 @@
 // The install builder (/install): one setup for several products that already know each other. Pure functions, so the
 // page and the tests use the same output. No React or @openasy/ui imports here, like goals.ts.
 // Each product's part matches the compose.yaml in its repository; versions come from status.ts.
-import { splitProducts } from "./productfiles";
+import { splitProducts, yamlValue } from "./productfiles";
 import { CONFIGS } from "./configs";
 import { statusFor } from "./status";
+import SETUP from "../../kit/setup/setup.ts?raw";
 
 /** Products the builder can set up: released, with their part written here. */
 export const INSTALLABLE = [
@@ -89,6 +90,13 @@ export type Certificates = "public" | "internal";
 
 export interface InstallChoice {
   products: Installable[];
+  /** The email address of the first owner, whose account setup makes; setup asks for it when this is left out. */
+  owner?: string;
+  /**
+   * On the reader's own computer, to try: names under localhost on port 8443, certificates from Caddy's own CA, and
+   * nothing reachable from another computer.
+   */
+  local?: boolean;
   signIn: SignIn;
   upstream: Upstream;
   provider: Provider;
@@ -209,6 +217,12 @@ export const THIRD_PARTY = {
   egress: "livekit/egress:v1.15.0",
   redis: "redis:7.4-alpine",
 };
+/** The port the products are on when they run on the reader's own computer. */
+export const LOCAL_PORT = 8443;
+/** Starts and connects everything (kit/setup/setup.ts). */
+const SETUP_COMMAND = "    docker compose run --rm setup";
+/** What setup runs in: Node, to which it adds the Docker client when it starts. */
+const SETUP_IMAGE = "node:26.15-alpine";
 const REALM = "https://raw.githubusercontent.com/openasy/auth/v0.4.0/examples/keycloak/openasy-realm.json";
 
 export interface Part {
@@ -417,6 +431,8 @@ export interface Wire {
 export interface Install {
   files: InstallFile[];
   steps: InstallStep[];
+  /** The ports to open towards the server, in words; none on the reader's own computer. */
+  ports?: string[];
   /** Steps few people need, shown when asked for. */
   more?: InstallStep[];
   wiring: Wire[];
@@ -514,7 +530,11 @@ export function authFile(values: Record<string, string>, intro?: string, clients
 }
 
 export function buildInstall(choice: InstallChoice, secrets: Secrets): Install {
+  if (choice.local) choice = { ...choice, domain: "localhost", proxy: "caddy", certificates: "internal", vpnLayout: "one-host", vpnTcp: false };
   const d = cleanDomain(choice.domain);
+  const port = choice.local ? LOCAL_PORT : undefined;
+  /** An address under the reader's domain, such as matrix.example.com, with the port it is on. */
+  const at = (sub: string) => `${sub}.${d}${port ? `:${port}` : ""}`;
   // Calendar runs on Mail's Stalwart, with Mail's mailboxes: it brings Mail along.
   const wanted: readonly string[] = choice.products.includes("calendar") ? [...choice.products, "mail"] : choice.products;
   const picked = INSTALLABLE.filter((id) => wanted.includes(id));
@@ -526,7 +546,7 @@ export function buildInstall(choice: InstallChoice, secrets: Secrets): Install {
   const keycloak = picked.length > 0 && (signIn === "keycloak" || (viaIdentity && choice.upstream === "keycloak"));
   const apps = picked.filter((id) => id !== "identity");
   const host = (id: Installable | "keycloak") => (id === "keycloak" ? `auth.${d}` : `${PARTS[id].sub}.${d}`);
-  const url = (id: Installable | "keycloak") => `https://${host(id)}`;
+  const url = (id: Installable | "keycloak") => `https://${host(id)}${port ? `:${port}` : ""}`;
   const tag = (id: Installable) => statusFor(id).version!;
   const env = (k: string, v: string) => `      ${k}: ${v}`;
   // VPN's servers: here on the panel's host, or each in a folder of its own for its host (ADR 0032).
@@ -856,7 +876,7 @@ export function buildInstall(choice: InstallChoice, secrets: Secrets): Install {
           '      - "465:465"   # SMTP for mail apps, TLS',
           '      - "587:587"   # SMTP for mail apps, STARTTLS',
           '      - "993:993"   # IMAP for mail apps, TLS',
-          '      - "127.0.0.1:8443:443"   # Stalwart\'s own admin, for its first setup only',
+          ...(choice.local ? [] : ['      - "127.0.0.1:8443:443"   # Stalwart\'s own admin, for its first setup only']),
           ...(has("calendar") && !caddy ? ['      - "127.0.0.1:8190:8080"   # CalDAV and CardDAV, which your proxy serves at ' + `dav.${d}`] : []),
           "    volumes:",
           "      - stalwart-data:/opt/stalwart   # every mailbox: keep it in your backups",
@@ -914,7 +934,7 @@ export function buildInstall(choice: InstallChoice, secrets: Secrets): Install {
           "    environment:",
           env("CALENDAR_PUBLIC_URL", url(id)),
           ...caEnv,
-          env("CALENDAR_DAV_URL", `https://dav.${d}   # where calendar apps reach CalDAV and CardDAV`),
+          env("CALENDAR_DAV_URL", `https://${at("dav")}   # where calendar apps reach CalDAV and CardDAV`),
           env("CALENDAR_CONFIG", "/config/calendar.yaml"),
           env("CALENDAR_STALWART_URL", "http://stalwart:8080"),
           env("CALENDAR_STALWART_USER", "openasy-calendar"),
@@ -935,14 +955,14 @@ export function buildInstall(choice: InstallChoice, secrets: Secrets): Install {
         [
           `    image: ${THIRD_PARTY.opencloud}   # keeps the files and syncs them with its desktop and phone apps`,
           "    restart: unless-stopped",
-          '    entrypoint: ["/bin/sh", "-c", "opencloud init || true; opencloud server"]   # the first start writes its own secrets',
+          '    entrypoint: ["/bin/sh", "-c", "opencloud init --insecure no || true; opencloud server"]   # the first start writes its own secrets',
           ...(caddy ? [] : ["    ports:", `      - "127.0.0.1:9200:9200"   # ${proxyName} serves it at cloud.${d}`]),
           "    volumes:",
           "      - opencloud-config:/etc/opencloud",
           "      - opencloud-data:/var/lib/opencloud   # every file: keep it in your backups",
           "      - opencloud-audit:/var/lib/opencloud-audit   # the audit log Files reads link openings from",
           "    environment:",
-          env("OC_URL", `https://cloud.${d}`),
+          env("OC_URL", `https://${at("cloud")}`),
           env("PROXY_TLS", '"false"'),
           env("STORAGE_USERS_DRIVER", "posix"),
           env("OC_EXCLUDE_RUN_SERVICES", "idp   # people sign in through Identity"),
@@ -991,7 +1011,7 @@ export function buildInstall(choice: InstallChoice, secrets: Secrets): Install {
           ...caEnv,
           env("FILES_CONFIG", "/config/files.yaml"),
           env("FILES_OPENCLOUD_URL", "http://opencloud:9200"),
-          env("FILES_OPENCLOUD_PUBLIC_URL", `https://cloud.${d}`),
+          env("FILES_OPENCLOUD_PUBLIC_URL", `https://${at("cloud")}`),
           env("FILES_OPENCLOUD_USER", "admin"),
           env("FILES_AUDIT_LOG", "/audit/audit.log"),
           ...(signIn !== "own" ? [env("OPENASY_OIDC_DEFAULT_ROLE", "user   # everyone with files signs in as a user")] : []),
@@ -1011,7 +1031,7 @@ export function buildInstall(choice: InstallChoice, secrets: Secrets): Install {
           "      - vaultwarden-data:/data   # every vault, encrypted: keep it in your backups",
           "    secrets: [vaultwarden-sso-secret]",
           "    environment:",
-          env("DOMAIN", `https://vault.${d}`),
+          env("DOMAIN", `https://${at("vault")}`),
           env("SIGNUPS_ALLOWED", '"false"'),
           env("INVITATIONS_ALLOWED", '"true"'),
           env("ORG_CREATION_USERS", `admin@${d}   # who sets up the company's organization`),
@@ -1052,7 +1072,7 @@ export function buildInstall(choice: InstallChoice, secrets: Secrets): Install {
           ...caEnv,
           env("PASSWORDS_CONFIG", "/config/passwords.yaml"),
           env("PASSWORDS_VAULTWARDEN_URL", "http://vaultwarden:80"),
-          env("PASSWORDS_VAULTWARDEN_PUBLIC_URL", `https://vault.${d}`),
+          env("PASSWORDS_VAULTWARDEN_PUBLIC_URL", `https://${at("vault")}`),
           env("PASSWORDS_ORGANIZATION_ID", "${PASSWORDS_ORGANIZATION_ID:-}   # from Vaultwarden, after its first start"),
           env("PASSWORDS_SERVICE_CLIENT_ID", "${PASSWORDS_SERVICE_CLIENT_ID:-}   # the service account API key's client_id"),
           env("PASSWORDS_IDENTITY_URL", identityIssuer),
@@ -1121,7 +1141,7 @@ export function buildInstall(choice: InstallChoice, secrets: Secrets): Install {
           ...caEnv,
           env("CHAT_CONFIG", "/config/chat.yaml"),
           env("CHAT_SYNAPSE_URL", "http://synapse:8008"),
-          env("CHAT_HOMESERVER_URL", `https://matrix.${d}   # where Element reaches Synapse`),
+          env("CHAT_HOMESERVER_URL", `https://${at("matrix")}   # where Element reaches Synapse`),
           ...(identityDirectory
             ? [
                 env("CHAT_IDENTITY_URL", `${identityIssuer}   # the company directory, with an API token of the viewer role in keys/identity-token`),
@@ -1373,7 +1393,7 @@ export function buildInstall(choice: InstallChoice, secrets: Secrets): Install {
         "    ports:",
         // Let's Encrypt checks a name over port 80; Caddy's own CA needs no such check.
         ...(internal ? [] : ['      - "80:80"']),
-        '      - "443:443"',
+        choice.local ? `      - "127.0.0.1:${LOCAL_PORT}:${LOCAL_PORT}"   # reached from this computer only` : '      - "443:443"',
         "    volumes:",
         "      - ./config/Caddyfile:/etc/caddy/Caddyfile:ro",
         "      - caddy-data:/data",
@@ -1388,6 +1408,25 @@ export function buildInstall(choice: InstallChoice, secrets: Secrets): Install {
           : []),
       ],
       ["caddy-data"],
+    );
+  // One command starts everything and connects it (kit/setup/setup.ts). Its profile keeps it out of docker compose up.
+  if (picked.length)
+    lines.push(
+      "  # docker compose run --rm setup: starts the products, connects them and prints your link. Safe to run again. It uses",
+      "  # Docker through its socket while it runs, and nothing of it stays.",
+      "  setup:",
+      `    image: ${SETUP_IMAGE}`,
+      "    profiles: [setup]",
+      '    command: ["sh", "-c", "apk add --no-cache --quiet docker-cli docker-cli-compose && exec node setup/setup.ts"]',
+      "    working_dir: ${PWD}",
+      "    volumes:",
+      "      - /var/run/docker.sock:/var/run/docker.sock",
+      "      - .:${PWD}   # the same path as on this computer, so Docker finds the folders the products use",
+      "    environment:",
+      env(
+        "OPENASY_OWNER",
+        choice.owner?.trim() ? yamlValue(choice.owner.trim()) : '"${OPENASY_OWNER:-}"   # your email address; setup asks for it when it is empty',
+      ),
     );
   if (!picked.length) lines[1] = "services: {}   # pick a product to begin";
   if (volumes.length) lines.push("volumes:", ...volumes.map((v) => `  ${v}:`));
@@ -1509,6 +1548,9 @@ export function buildInstall(choice: InstallChoice, secrets: Secrets): Install {
     examples,
     apply: "docker compose up -d",
     extra,
+    setup: Object.fromEntries(
+      picked.map((id) => [PARTS[id].service, { name: PARTS[id].name, url: url(id), ...(PARTS[id].template && { template: PARTS[id].template }) }]),
+    ),
   });
   const files: InstallFile[] = [{ name: "compose.yaml", content: split.compose }];
   if (picked.length) {
@@ -1549,6 +1591,7 @@ export function buildInstall(choice: InstallChoice, secrets: Secrets): Install {
     for (const picture of [choice.logo, choice.favicon]) if (picture) files.push({ name: `brand/${picture}`, content: "", binary: true });
   }
   files.push(...split.files.map((f) => ({ name: f.name, content: f.content, secret: true })));
+  if (picked.length) files.push({ name: "setup/setup.ts", content: SETUP.trimEnd() });
   if (picked.length) files.push({ name: "keys/openasy-kek", content: secrets.kek, secret: true });
   if (has("infrastructure") || has("sast") || has("dast")) files.push({ name: "keys/openasy-agent-kek", content: secrets.agentKek, secret: true });
   if (has("logs")) files.push({ name: "keys/openasy-logs-agent-kek", content: secrets.logsAgentKek, secret: true });
@@ -1584,7 +1627,7 @@ export function buildInstall(choice: InstallChoice, secrets: Secrets): Install {
       secret: true,
     });
     emptyKey("synapse-oidc-secret");
-    files.push({ name: "config/chat/synapse/homeserver.yaml", content: synapseConfig(d, identityDirectory ? identityIssuer : null) });
+    files.push({ name: "config/chat/synapse/homeserver.yaml", content: synapseConfig(d, at("matrix"), identityDirectory ? identityIssuer : null) });
     files.push({ name: "config/chat/synapse/log.config", content: SYNAPSE_LOG });
   }
   if (has("meet")) {
@@ -1595,8 +1638,13 @@ export function buildInstall(choice: InstallChoice, secrets: Secrets): Install {
       secret: true,
     });
   }
-  for (const id of picked)
-    if (PARTS[id].config && CONFIGS[id]) files.push({ name: `config/${PARTS[id].service}/${PARTS[id].service}.yaml`, content: CONFIGS[id].content });
+  for (const id of picked) {
+    if (!PARTS[id].config || !CONFIGS[id]) continue;
+    const { content } = CONFIGS[id];
+    // Mail's first domain is the one the mail server is set up with, so it is the reader's own from the start.
+    const own = !choice.local && (id === "mail" || id === "calendar");
+    files.push({ name: `config/${PARTS[id].service}/${PARTS[id].service}.yaml`, content: own ? content.replaceAll("example.com", d) : content });
+  }
   // Each server's folder, copied to its host: it reaches the panel over HTTPS and needs nothing open towards it.
   for (const v of remote) {
     const tcpPort = 443;
@@ -1740,8 +1788,8 @@ export function buildInstall(choice: InstallChoice, secrets: Secrets): Install {
       name: "config/Caddyfile",
       content: [
         // Certificates from Caddy's own CA; computers trust its root, which the steps copy to config/caddy-root.crt.
-        ...(internal ? ["{\n  local_certs\n  skip_install_trust\n}"] : []),
-        ...sites.map((x) => `${x.host} {\n  reverse_proxy ${x.upstream}\n}`),
+        ...(internal ? [`{\n  local_certs\n  skip_install_trust${port ? `\n  auto_https disable_redirects\n  https_port ${port}` : ""}\n}`] : []),
+        ...sites.map((x) => `${x.host}${port ? `:${port}` : ""} {\n  reverse_proxy ${x.upstream}\n}`),
       ].join("\n\n"),
     });
   // Plain HTTP sites that certbot then turns into HTTPS with a redirect. The scheme is passed on as it is, so after
@@ -1808,10 +1856,11 @@ export function buildInstall(choice: InstallChoice, secrets: Secrets): Install {
     if (keycloak)
       steps.push({ text: "Fetch the Keycloak realm in which every product is already a client:", code: `curl -fsSL -o config/openasy-realm.json ${REALM}` });
     if (internal) {
-      steps.push({
-        text: "Give these names this host's address on your network, in your DNS or in the hosts file of each computer that opens them:",
-        code: `<this host's address>  ${siteHosts.join(" ")}`,
-      });
+      if (!choice.local)
+        steps.push({
+          text: "Give these names this host's address on your network, in your DNS or in the hosts file of each computer that opens them:",
+          code: `<this host's address>  ${siteHosts.join(" ")}`,
+        });
       // The products read the CA when they start, so it must exist first. They run as a non-root user: they may read
       // the root certificate, never the CA's keys.
       steps.push({
@@ -1877,9 +1926,9 @@ export function buildInstall(choice: InstallChoice, secrets: Secrets): Install {
       steps.push({
         text: `Stalwart's first start, done by Mail: it sets the name mail.${d} and the first domain of config/mail/mail.yaml${internal ? "" : ", asks Let's Encrypt for the certificate"}, then asks for one restart. Add the DNS records Mail shows for each domain afterwards.`,
         code: [
-          `${stalwartSetup} mail node server/stalwart-setup.ts`,
+          `${stalwartSetup} mail /nodejs/bin/node server/stalwart-setup.ts`,
           "docker compose restart stalwart",
-          `${stalwartSetup} mail node server/stalwart-setup.ts`,
+          `${stalwartSetup} mail /nodejs/bin/node server/stalwart-setup.ts`,
         ].join("\n"),
       });
     const early = picked.filter((id) => !waiting.includes(PARTS[id].service));
@@ -1893,7 +1942,7 @@ export function buildInstall(choice: InstallChoice, secrets: Secrets): Install {
         text: "Start Calendar, make its own account on Stalwart, and open its one-time link:",
         code: [
           "docker compose up -d calendar",
-          `${stalwartSetup} calendar node server/stalwart-setup.ts`,
+          `${stalwartSetup} calendar /nodejs/bin/node server/stalwart-setup.ts`,
           'docker compose logs calendar | grep "no owner yet"',
         ].join("\n"),
       });
@@ -1909,13 +1958,13 @@ export function buildInstall(choice: InstallChoice, secrets: Secrets): Install {
       });
     if (has("passwords"))
       steps.push({
-        text: `In Identity at ${identityIssuer}, add Vaultwarden as an application and put its client secret in keys/vaultwarden-sso-secret. At https://vault.${d}, sign in as admin@${d} and make the company's organization and a service account; put their API keys in keys/vaultwarden-org-key and keys/vaultwarden-service-key, an Identity API token of the viewer role in keys/identity-token, and the organization ID and the service account's client_id in products/passwords.yaml. Then:`,
+        text: `In Identity at ${identityIssuer}, add Vaultwarden as an application and put its client secret in keys/vaultwarden-sso-secret. At https://${at("vault")}, sign in as admin@${d} and make the company's organization and a service account; put their API keys in keys/vaultwarden-org-key and keys/vaultwarden-service-key, an Identity API token of the viewer role in keys/identity-token, and the organization ID and the service account's client_id in products/passwords.yaml. Then:`,
         code: ["docker compose restart vaultwarden", "docker compose up -d passwords", 'docker compose logs passwords | grep "no owner yet"'].join("\n"),
         note: `The steps in full: https://github.com/openasy/passwords/tree/v${tag("passwords")}#run`,
       });
     if (has("chat"))
       steps.push({
-        text: `Chat runs on Synapse, the Matrix server. Make Synapse's signing key once, then start both.${identityDirectory ? ` In Identity at ${identityIssuer}, add Synapse as an application named matrix and put its client secret in keys/synapse-oidc-secret, so Element signs in there; put an Identity API token of the viewer role in keys/identity-token for the company directory.` : ""} Element on phones and computers connects to https://matrix.${d}.`,
+        text: `Chat runs on Synapse, the Matrix server. Make Synapse's signing key once, then start both.${identityDirectory ? ` In Identity at ${identityIssuer}, add Synapse as an application named matrix and put its client secret in keys/synapse-oidc-secret, so Element signs in there; put an Identity API token of the viewer role in keys/identity-token for the company directory.` : ""} Element on phones and computers connects to https://${at("matrix")}.`,
         code: ["docker compose run --rm synapse generate-keys", "docker compose up -d synapse chat", 'docker compose logs chat | grep "no owner yet"'].join(
           "\n",
         ),
@@ -1923,7 +1972,7 @@ export function buildInstall(choice: InstallChoice, secrets: Secrets): Install {
       });
     if (has("meet"))
       steps.push({
-        text: `Calls go straight to LiveKit, not through ${caddy ? "Caddy" : proxyName}: open TCP 7881 and UDP 50000 to 50100 and 3478 in the firewall towards this host. Browsers reach its signalling at wss://rtc.${d}: put that address in livekit.public_url of config/meet/meet.yaml, and rtc.${d} for the TURN checks there (UDP 3478 only).`,
+        text: `Calls go straight to LiveKit, not through ${caddy ? "Caddy" : proxyName}: open TCP 7881 and UDP 50000 to 50100 and 3478 in the firewall towards this host. Browsers reach its signalling at wss://${at("rtc")}: put that address in livekit.public_url of config/meet/meet.yaml, and rtc.${d} for the TURN checks there (UDP 3478 only).`,
         note: `The steps in full: https://github.com/openasy/meet/tree/v${tag("meet")}#run`,
       });
     if (keycloak)
@@ -2148,15 +2197,96 @@ export function buildInstall(choice: InstallChoice, secrets: Secrets): Install {
       text: `for ${siteHosts.join(", ")}, with certificates from certbot. The products listen on 127.0.0.1 only.`,
     });
 
-  return { files, steps, wiring, addresses: siteHosts, hosts: withCaddy || onHost ? siteHosts : [], services };
+  const openPorts = [
+    ...(choice.local || !caddy ? [] : [internal ? "TCP 443" : "TCP 80 and 443"]),
+    ...(choice.local ? [] : has("vpn") && !apart ? [`UDP 1194 for the VPN${choice.vpnTcp ? `, and TCP ${caddy ? 8443 : 443}` : ""}`] : []),
+    ...(choice.local ? [] : has("mail") ? ["TCP 25, 465, 587 and 993 for mail"] : []),
+    ...(choice.local ? [] : has("meet") ? ["TCP 7881 and UDP 3478 and 50000 to 50100 for calls"] : []),
+  ];
+  if (picked.length)
+    files.splice(1, 0, {
+      name: "README.md",
+      content: [
+        `# OpenAsy ${choice.local ? "on this computer" : `for ${d}`}`,
+        "",
+        `${names(picked)}, connected to each other. Made at openasy.com/install.`,
+        "",
+        "## Start",
+        "",
+        ...(choice.local
+          ? ["Docker must be running. In this folder:", ""]
+          : [
+              `The server needs Docker, these names in DNS with its address: ${siteHosts.join(", ")}.`,
+              ...(openPorts.length ? [`Open these ports towards it: ${openPorts.join("; ")}.`] : []),
+              ...(has("mail") ? ["Put your people's mailboxes in config/mail/mail.yaml first: the example's are made otherwise."] : []),
+              "Then, in this folder:",
+              "",
+            ]),
+        SETUP_COMMAND,
+        "",
+        "It prints one link, where you choose your password as the owner. It is safe to run again: after an error, for a new",
+        "link, or after you add a product.",
+        ...(onHost || choice.proxy === "own" ? ["", `${proxyName} needs its sites: see "Step by step" below.`] : []),
+        ...(internal
+          ? [
+              "",
+              "## The browser's warning",
+              "",
+              "The certificates come from this install's own authority. Trust config/caddy-root.crt once on each computer that opens",
+              "the products (macOS, Windows, Linux):",
+              "",
+              "    security add-trusted-cert -r trustRoot -k ~/Library/Keychains/login.keychain-db config/caddy-root.crt",
+              "    certutil -addstore -user Root config\\caddy-root.crt",
+              "    sudo cp config/caddy-root.crt /usr/local/share/ca-certificates/openasy.crt && sudo update-ca-certificates",
+            ]
+          : []),
+        "",
+        "## What is where",
+        "",
+        "| Product | Address |",
+        "| --- | --- |",
+        ...picked.map((id) => `| ${PARTS[id].name} | ${url(id)} |`),
+        "",
+        "products/ has one file per product, with its containers, settings and secrets. config/ has each product's own settings,",
+        "with the example from its release. openasy.env holds your brand. After a change: docker compose up -d",
+        "",
+        "Keep this folder with your backups and out of git: without keys/ the products cannot open their secrets.",
+        "",
+        "## Add a product",
+        "",
+        "Pick it at openasy.com/install together with the ones you have, and put the new openasy.zip next to this folder. These",
+        "keep your keys and settings, and add only what is new:",
+        "",
+        "    unzip -o openasy.zip openasy/compose.yaml openasy/openasy.env openasy/config/Caddyfile",
+        "    unzip -n openasy.zip",
+        `    cd openasy && ${SETUP_COMMAND.trim()}`,
+        "",
+        "## Stop",
+        "",
+        "    docker compose down       # keeps the data",
+        "    docker compose down -v    # deletes it",
+        "",
+        "## Step by step",
+        "",
+        "What setup does, for doing a part by hand, and what is left to you, such as your servers' list.",
+        "",
+        ...steps.flatMap((x, i) => [
+          `${i + 1}. ${x.text}`,
+          ...(x.code ? ["", ...x.code.split("\n").map((l) => `       ${l}`), ""] : []),
+          ...(x.note ? [`   ${x.note}`, ""] : []),
+        ]),
+      ].join("\n"),
+    });
+
+  return { files, steps, ports: openPorts, wiring, addresses: siteHosts, hosts: withCaddy || onHost ? siteHosts : [], services };
 }
 
 /** Synapse's settings for Chat, as chat/config/synapse/homeserver.yaml has them, with this install's names. */
-function synapseConfig(d: string, issuer: string | null): string {
+function synapseConfig(d: string, address: string, issuer: string | null): string {
   return [
     "# Synapse, the Matrix server Chat runs on: the part of its settings Chat relies on. Chat never edits this file.",
     `server_name: ${d}   # the part after the colon in every user id: @jane:${d}`,
-    `public_baseurl: https://matrix.${d}/`,
+    `public_baseurl: https://${address}/`,
     "report_stats: false",
     "pid_file: /data/homeserver.pid",
     "media_store_path: /data/media_store   # every file people share: keep it in your backups",

@@ -205,7 +205,7 @@ export function SiteFooter() {
               <LogoMark size={28} />
               OpenAsy
             </a>
-            <p className="m-0 text-sm leading-relaxed text-fg-muted">Run and secure your infrastructure with tools you own.</p>
+            <p className="m-0 text-sm leading-relaxed text-fg-muted">Your company's tools, on your own servers.</p>
           </div>
           {/* Two columns on a phone, three in a row from the small breakpoint; each link is a 44 px target on a phone. */}
           <nav aria-label="Footer" className="grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-3 sm:gap-x-16">
