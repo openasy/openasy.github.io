@@ -35,10 +35,13 @@ const SUMMARIES: Record<string, { title: string; text: string }> = {
     text: "Every product is complete on its own, links to the others with one token, and speaks OIDC, SAML, SCIM, OpenTelemetry, Prometheus, Syslog, Sigma and STIX.",
   },
   "0002": { title: "Sign in your way", text: "Local accounts with MFA and passkeys, or OIDC, SAML and LDAP. Identity gives single sign-on across products." },
-  "0003": { title: "Least privilege", text: "Roles per product, custom roles, scoped and expiring API tokens. New members start as Viewers." },
+  "0003": {
+    title: "Least privilege",
+    text: "Four roles per product, given by group in one file, and API tokens with one role and an end date. New members start as Viewers.",
+  },
   "0004": {
     title: "Your brand, set once",
-    text: "Your organization, logo, tab icon, color and support address in one file every product loads, each serving the pictures itself. Switch off the features you do not use.",
+    text: "Your organization, logo, tab icon, color and support address in one file every product loads, each serving the pictures itself.",
   },
   "0005": { title: "Accessible", text: "WCAG 2.2 AA, full keyboard use, levels readable without colour. Every screen is tested with axe in CI." },
   "0006": { title: "Ready for your language", text: "English first; ICU messages, locale-aware formats and right-to-left layouts for translations." },
@@ -52,7 +55,10 @@ const SUMMARIES: Record<string, { title: string; text: string }> = {
     text: "Supported versions only, Node LTS. New majors after their first patch release; updates gated by CI.",
   },
   "0010": { title: "Forward-only upgrades", text: "Migrations only go forward. To roll back, restore the backup taken before the upgrade." },
-  "0011": { title: "SQLite by default", text: "One file per product, no database server to run." },
+  "0011": {
+    title: "SQLite by default",
+    text: "One file per product, no database server to run. The few products built on another open-source server keep that server's own storage.",
+  },
   "0012": {
     title: "Back in time",
     text: "Daily snapshots with configurable retention (by default 7 daily, 4 weekly, 12 monthly), optional continuous replication to restore to any second, and tested runbooks for the worst day.",
@@ -65,7 +71,10 @@ const SUMMARIES: Record<string, { title: string; text: string }> = {
     title: "An API you can rely on",
     text: "Every screen has a public REST API and a CLI, described with OpenAPI, additive within a major and deprecated before removal.",
   },
-  "0015": { title: "Your data stays yours", text: "No telemetry, air-gapped installs, GDPR export and delete, retention you control." },
+  "0015": {
+    title: "Your data stays yours",
+    text: "No telemetry and nothing loaded from a CDN. Products go outside only for what they look up, such as exchange rates or whether a password has leaked.",
+  },
   "0016": { title: "One signed container", text: "docker compose up or Helm. Images are signed, ship an SBOM and carry SLSA provenance." },
   "0017": { title: "Observable", text: "/healthz, /readyz and /metrics on every product, structured logs on stdout." },
   "0018": {

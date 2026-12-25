@@ -16,7 +16,7 @@ Each record has two statuses:
 | 0001 | [Every product runs alone, with the others and with third-party tools](./0001-standalone-and-together.md) | Architecture | Accepted | In progress |
 | 0002 | [Authentication: local accounts, MFA and single sign-on](./0002-authentication.md) | Security | Accepted | In progress |
 | 0003 | [Authorization: per-product roles and scoped tokens](./0003-authorization.md) | Security | Accepted | In progress |
-| 0004 | [Customization: one brand for every product, and feature switches](./0004-customization.md) | Product | Accepted | In progress |
+| 0004 | [Customization: one brand for every product](./0004-customization.md) | Product | Accepted | Implemented |
 | 0005 | [Accessibility: WCAG 2.2 AA, tested in CI](./0005-accessibility.md) | Quality | Accepted | In progress |
 | 0006 | [Languages: English first, ready for translation](./0006-languages.md) | Product | Accepted | Not started |
 | 0007 | [Theme: light, dark and follow the system](./0007-theme.md) | Product | Accepted | Implemented |

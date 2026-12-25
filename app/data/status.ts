@@ -1286,7 +1286,7 @@ ATTACKSIM_URL=https://attack-simulation.example.com ATTACKSIM_ENROLL_TOKEN=aie_.
   },
   vpn: {
     status: "Preview",
-    version: "0.13.0",
+    version: "0.14.0",
     signIn: true,
     note: "openasy-kek seals the CA key, server keys and sign-in secrets (ADR 0021). Keep it apart from the data volume and with your backups: vpn does not start without it. Serve the UI over HTTPS.",
     features: [

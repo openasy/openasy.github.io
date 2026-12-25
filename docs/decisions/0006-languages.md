@@ -2,7 +2,7 @@
 
 - **Decision:** Accepted
 - **Implementation:** In progress
-- **Where:** `@openasy/ui` and `@openasy/auth` speak English, Turkish and German, with a language menu in the top bar, and so do the pages of `vpn`. The other products' pages are in English, with their words in `web/src/messages/en.json`, ready for translation.
+- **Where:** `@openasy/ui` and `@openasy/auth` speak English, Turkish and German, with a language menu in the top bar, and so do the pages of every product (`web/src/messages/{en,tr,de}.json`).
 - **Area:** Product
 
 ## Context
