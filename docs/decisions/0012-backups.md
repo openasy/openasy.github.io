@@ -2,7 +2,7 @@
 
 - **Decision:** Accepted
 - **Implementation:** In progress
-- **Where:** `@openasy/auth` makes the daily backup and the one before an upgrade, encrypted, and reads each one back before it is listed; Settings, Backups shows them, and a command restores one. It reaches each product with its next release. Continuous replication, `quick_check` on start and the runbooks are not built yet.
+- **Where:** `@openasy/auth` makes the daily backup and the one before an upgrade, encrypted, and reads each one back before it is listed; Settings, Backups shows them, and a command restores one. Every product has it. Continuous replication, `quick_check` on start and the runbooks are not built yet.
 - **Area:** Operations
 
 ## Context

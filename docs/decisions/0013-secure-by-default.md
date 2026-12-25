@@ -2,7 +2,7 @@
 
 - **Decision:** Accepted
 - **Implementation:** In progress
-- **Where:** Every product prints a one-time link that creates the owner, encrypts sign-in secrets with a mounted key, and logs every sign-in and change to members and tokens (`@openasy/auth`). `vpn-server`, `infra-agent` and `logs-agent` enrol with a one-time token and then use a secret of their own (ADR 0032); `vulns-agent` still shares one token per product. `vpn` seals its CA key (ADR 0021). Identity keeps an audit log of sign-ins and changes for 400 days. The append-only audit log of every other product is built in `@openasy/auth` (every change by an editor or admin and every refused request, kept 400 days) and reaches each product with its next release.
+- **Where:** Every product prints a one-time link that creates the owner, encrypts sign-in secrets with a mounted key, and logs every sign-in and change to members and tokens (`@openasy/auth`). `vpn-server`, `infra-agent` and `logs-agent` enrol with a one-time token and then use a secret of their own (ADR 0032); `vulns-agent` still shares one token per product. `vpn` seals its CA key (ADR 0021). Identity keeps an audit log of sign-ins and changes for 400 days. The other products keep an append-only audit log through `@openasy/auth`: every change by an editor or admin and every refused request, for 400 days. Access and Endpoints keep a log of their own.
 - **Area:** Security
 
 ## Context

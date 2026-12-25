@@ -24,6 +24,13 @@ const PRODUCTS = [
   "forms",
   "invoices",
   "campaigns",
+  "expenses",
+  "chat",
+  "meet",
+  "time",
+  "payroll",
+  "purchasing",
+  "inventory",
 ];
 
 const site = resolve(import.meta.dirname, "../..");

@@ -72,8 +72,8 @@ describe("data", () => {
 
   it("builds one service and one volume per product", () => {
     const yaml = composeFor(["vpn", "logs"]);
-    expect(yaml).toContain("image: ghcr.io/openasy/vpn:0.14.0");
-    expect(yaml).toContain("image: ghcr.io/openasy/vpn-server:0.14.0");
+    expect(yaml).toContain("image: ghcr.io/openasy/vpn:0.15.0");
+    expect(yaml).toContain("image: ghcr.io/openasy/vpn-server:0.15.0");
     // Sign-in: no admin token, a secrets key, and the address cookies and passkeys are bound to.
     expect(yaml).not.toContain("ADMIN_TOKEN");
     expect(yaml).toContain("VPN_PUBLIC_URL: http://localhost:8443");
@@ -189,7 +189,7 @@ describe("pages", () => {
 
   it("the VPN product page shows what works, what it is built on and how to connect", () => {
     open("/products/vpn");
-    expect(screen.getByText("Preview 0.14.0")).toBeInTheDocument();
+    expect(screen.getByText("Preview 0.15.0")).toBeInTheDocument();
     expect(screen.getByRole("list", { name: "Features" })).toHaveTextContent("Command line tool, openasy-vpn");
     expect(screen.getByRole("list", { name: "Features" })).not.toHaveTextContent("(not yet)");
     expect(screen.getByRole("link", { name: "OpenVPN" })).toBeInTheDocument();
@@ -206,7 +206,7 @@ describe("pages", () => {
     expect(tabs.map((t) => t.textContent)).toEqual(["One host", "Panel inside, server at the edge", "Several locations"]);
     // One host: the server runs next to the panel, in VPN's own file.
     await userEvent.click(screen.getByRole("button", { name: "Open products/vpn.yaml" }));
-    expect(screen.getByLabelText("products/vpn.yaml")).toHaveTextContent("ghcr.io/openasy/vpn-server:0.14.0");
+    expect(screen.getByLabelText("products/vpn.yaml")).toHaveTextContent("ghcr.io/openasy/vpn-server:0.15.0");
     expect(screen.getByRole("radio", { name: /An Identity or Keycloak you already run/ })).toBeInTheDocument();
 
     // Several locations: a folder per server, each reaching the panel over HTTPS.
@@ -260,12 +260,12 @@ describe("pages", () => {
 
   it("Identity is released: its setup and what it builds on", async () => {
     open("/products/identity");
-    expect(screen.getByText("Preview 0.6.0")).toBeInTheDocument();
+    expect(screen.getByText("Preview 0.7.0")).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Run it" })).toBeInTheDocument();
     // Identity signs people in itself, or through Keycloak or a provider; never through another Identity.
     expect(screen.queryByRole("radio", { name: /OpenAsy Identity/ })).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Open products/identity.yaml" }));
-    expect(screen.getByLabelText("products/identity.yaml")).toHaveTextContent("image: ghcr.io/openasy/identity:0.6.0");
+    expect(screen.getByLabelText("products/identity.yaml")).toHaveTextContent("image: ghcr.io/openasy/identity:0.7.0");
     expect(screen.getByRole("link", { name: "samlify" })).toBeInTheDocument();
   });
 
@@ -369,12 +369,12 @@ describe("pages", () => {
 
   it("a product that runs next to a server of its own is set up with that server and its config from its release", async () => {
     open("/products/mail");
-    expect(screen.getByText("Preview 0.1.1")).toBeInTheDocument();
+    expect(screen.getByText("Preview 0.2.0")).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Run it" })).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Open products/mail.yaml" }));
     const mail = screen.getByLabelText("products/mail.yaml");
     expect(mail).toHaveTextContent("image: stalwartlabs/stalwart:v0.16");
-    expect(mail).toHaveTextContent("image: ghcr.io/openasy/mail:0.1.1");
+    expect(mail).toHaveTextContent("image: ghcr.io/openasy/mail:0.2.0");
     expect(screen.getByRole("button", { name: "Open config/mail/mail.yaml" })).toBeInTheDocument();
     expect(screen.queryByText(/raw.githubusercontent.com/)).not.toBeInTheDocument();
   });
@@ -388,9 +388,9 @@ describe("pages", () => {
 
   it("Uptime is released: its setup and what it builds on", async () => {
     open("/products/uptime");
-    expect(screen.getByText("Preview 0.5.2")).toBeInTheDocument();
+    expect(screen.getByText("Preview 0.6.0")).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Open products/uptime.yaml" }));
-    expect(screen.getByLabelText("products/uptime.yaml")).toHaveTextContent("image: ghcr.io/openasy/uptime:0.5.2");
+    expect(screen.getByLabelText("products/uptime.yaml")).toHaveTextContent("image: ghcr.io/openasy/uptime:0.6.0");
     expect(screen.getByRole("heading", { name: "Built on" })).toBeInTheDocument();
   });
 

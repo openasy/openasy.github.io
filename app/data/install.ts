@@ -64,6 +64,10 @@ export const INSTALLABLE = [
   "hr",
   "invoices",
   "expenses",
+  "time",
+  "payroll",
+  "purchasing",
+  "inventory",
   "chat",
   "meet",
 ] as const;
@@ -401,6 +405,10 @@ export const PARTS: Record<Installable, Part> = {
   hr: { name: "HR", service: "hr", prefix: "HR_", sub: "hr", config: true },
   invoices: { name: "Invoices", service: "invoices", prefix: "INVOICES_", sub: "invoices", config: true },
   expenses: { name: "Expenses", service: "expenses", prefix: "EXPENSES_", sub: "expenses", config: true, userRole: true },
+  time: { name: "Time", service: "time", prefix: "TIME_", sub: "time", config: true, userRole: true },
+  payroll: { name: "Payroll", service: "payroll", prefix: "PAYROLL_", sub: "payroll", config: true, userRole: true },
+  purchasing: { name: "Purchasing", service: "purchasing", prefix: "PURCHASING_", sub: "purchasing", config: true, userRole: true },
+  inventory: { name: "Inventory", service: "inventory", prefix: "INVENTORY_", sub: "inventory", config: true, userRole: true },
   chat: { name: "Chat", service: "chat", prefix: "CHAT_", sub: "chat", config: true, userRole: true },
   meet: { name: "Meet", service: "meet", prefix: "MEET_", sub: "meet", config: true, userRole: true },
 };
