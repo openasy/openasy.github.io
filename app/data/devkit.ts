@@ -22,7 +22,7 @@ import { splitProducts } from "./productfiles";
 import { statusFor } from "./status";
 
 /** Images the dev setup adds to the ones in THIRD_PARTY, pinned the same way (ADR 0027). */
-export const DEV_IMAGES = { node: "node:26.12.0-alpine", debian: "debian:13-slim" };
+export const DEV_IMAGES = { node: "node:26.15-alpine", debian: "debian:13-slim" };
 export const DEV_EMAIL = "dev@openasy.localhost";
 export const DEV_PASSWORD = "openasy dev password";
 export const DEV_FOLDER = "openasy-dev";
