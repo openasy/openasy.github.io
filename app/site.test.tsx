@@ -7,11 +7,12 @@ import { PRODUCT_IDS, PRODUCTS, type ProductId } from "@openasy/ui";
 import { GOALS } from "./data/goals";
 import { IN_FORCE, PRINCIPLES, RECORDS_ALL } from "./data/principles";
 import { storyUrl } from "./data/storybook";
-import { STATUS } from "./data/status";
+import { STATUS, statusFor } from "./data/status";
 import { composeFor } from "./components/cards";
 import { SiteFooter, SiteHeader } from "./components/site";
 import { BREACH_STORY, coverage } from "./components/breach";
-import Home, { heroShotsExist } from "./routes/home";
+import { TRY_PRODUCTS, tryCommand } from "./data/try";
+import Home, { tryScreensExist } from "./routes/home";
 import Goals from "./routes/goals";
 import GoalPage from "./routes/goal";
 import Products from "./routes/products";
@@ -94,17 +95,20 @@ describe("pages", () => {
     for (const id of PRODUCT_IDS) expect(screen.getAllByRole("link", { name: PRODUCTS[id].name }).length).toBeGreaterThan(0);
   });
 
-  it("home shows the products at work, and every hero screen is on disk", async () => {
+  it("home gives the command that starts a product, next to its screen", async () => {
     open("/");
-    expect(heroShotsExist()).toBe(true);
-    const panel = () => screen.getByRole("tabpanel", { name: "SIEM" });
-    expect(panel().querySelector("img")).toHaveAttribute("src", "/screens/siem/signals-light.webp");
-    await userEvent.click(screen.getByRole("tab", { name: "Metrics" }));
-    expect(screen.getByRole("tabpanel", { name: "Metrics" }).querySelector("img")).toHaveAttribute("src", "/screens/metrics/dashboard-light.webp");
-    // The showcase: a group, then a product in it, with its own screen and a way to install it.
-    await userEvent.click(screen.getByRole("tab", { name: /^Security/ }));
-    await userEvent.click(screen.getByRole("button", { name: /^SAST/ }));
-    expect(screen.getByRole("link", { name: "Install SAST" })).toHaveAttribute("href", "/products/sast");
+    expect(tryScreensExist()).toBe(true);
+    const command = () => screen.getByLabelText(/^Command that starts/);
+    expect(command()).toHaveTextContent(`ghcr.io/openasy/uptime:${statusFor("uptime").version}`);
+    await userEvent.click(screen.getByRole("tab", { name: "SIEM" }));
+    expect(command()).toHaveTextContent(`ghcr.io/openasy/siem:${statusFor("siem").version}`);
+    expect(screen.getByRole("tabpanel", { name: "SIEM" }).querySelector("img")).toHaveAttribute("src", "/screens/siem/signals-light.webp");
+    expect(screen.getByRole("link", { name: /install SIEM/ })).toHaveAttribute("href", "/products/siem");
+    // Only released products, reachable from this computer only.
+    for (const p of TRY_PRODUCTS) {
+      expect(statusFor(p.id).status).toBe("Preview");
+      expect(tryCommand(p.id)).toContain("-p 127.0.0.1:8080:8080");
+    }
   });
 
   it("goals page links to each guide", () => {
@@ -158,8 +162,8 @@ describe("pages", () => {
     expect(screen.getByRole("link", { name: "Notice data loss" })).toHaveAttribute("href", "/goals/data-loss");
   });
 
-  it("home shows which attack stages released products watch today", () => {
-    open("/");
+  it("goals page shows which attack stages released products watch today", () => {
+    open("/goals");
     expect(screen.getByRole("list", { name: "ATT&CK stages" }).children).toHaveLength(12);
     expect(screen.getByRole("listitem", { name: /Initial access: covered today by (.*, )?VPN/ })).toBeInTheDocument();
     // Every stage says which released products watch it, or which coming product will.
@@ -497,10 +501,10 @@ describe("pages", () => {
     expect(screen.getByRole("list", { name: "Decisions that are our judgment" }).children).toHaveLength(JUDGMENT.length);
   });
 
-  it("the home page says what the decisions rest on and leads to the evidence", () => {
+  it("home leads to the decisions, their evidence and how it is built", () => {
     open("/");
-    expect(screen.getByRole("heading", { name: "Why it is built this way" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: `All ${CLAIMS.length} claims and their sources` })).toHaveAttribute("href", "/evidence");
+    expect(screen.getByRole("link", { name: /^How we build, with Claude Code/ })).toHaveAttribute("href", "/principles#how-we-build");
   });
 
   it("every decision record has a valid decision and implementation status", () => {
@@ -539,20 +543,10 @@ describe("pages", () => {
       expect(document.body).not.toHaveTextContent(old);
   });
 
-  it("home says every feature is free and offers the support plans", () => {
+  it("home says every feature is free and leads to the support plans", () => {
     open("/");
     expect(screen.getByRole("heading", { name: /We sell help, never features/ })).toBeInTheDocument();
-    expect(screen.getByRole("list", { name: "Support plans" }).children).toHaveLength(PLANS.length);
-    expect(screen.getByRole("link", { name: "Compare plans and what each covers" })).toHaveAttribute("href", "/support");
-    expect(screen.getByText("From $499")).toBeInTheDocument();
-    expect(screen.getByText("$199")).toBeInTheDocument();
-  });
-
-  it("home says how it is built, with Claude Code named, and links to the full account", () => {
-    open("/");
-    expect(screen.getByRole("heading", { name: "How we build" })).toBeInTheDocument();
-    expect(screen.getByText(/We use Claude Code as part of our development workflow/)).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "How we build, and what is not in place yet" })).toHaveAttribute("href", "/principles#how-we-build");
+    expect(screen.getByRole("link", { name: "See support plans" })).toHaveAttribute("href", "/support");
   });
 
   it("principles say how each change is checked, and what is not in place yet", () => {

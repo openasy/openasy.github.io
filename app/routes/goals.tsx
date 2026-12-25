@@ -1,8 +1,9 @@
 import { Link } from "react-router";
 import { ArrowRight } from "lucide-react";
-import { Badge } from "@openasy/ui";
+import { Badge, PRODUCT_IDS } from "@openasy/ui";
 import { GOALS, type Goal } from "../data/goals";
-import { READINESS_TONE, readiness, type Readiness } from "../data/status";
+import { READINESS_TONE, readiness, withStatus, type Readiness } from "../data/status";
+import { BreachToday } from "../components/breach";
 import { PageTitle, Section } from "../components/site";
 import { GoalCard, product } from "../components/cards";
 
@@ -81,6 +82,14 @@ export default function Goals() {
       <p className="mt-6 mb-0 text-fg-muted">
         Not here? Every product also runs on its own. <Link to="/products">Browse all products</Link>
       </p>
+      <section aria-labelledby="breach" className="mt-12 rounded-2xl border border-line bg-surface p-6 sm:p-10">
+        <h2 id="breach" className="m-0 text-2xl font-semibold tracking-tight">
+          Would you catch a breach?
+        </h2>
+        <div className="mt-3">
+          <BreachToday released={withStatus(PRODUCT_IDS, "Preview")} />
+        </div>
+      </section>
     </Section>
   );
 }
