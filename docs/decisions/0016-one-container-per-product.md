@@ -12,6 +12,7 @@ Installing should take minutes, and you should be able to verify what you run.
 ## Decision
 
 - Each product is one container image (`ghcr.io/openasy/<product>`), started with `docker compose up` or a Helm chart. Agents and servers (ADR 0018) have their own image, for example `ghcr.io/openasy/vpn` and `ghcr.io/openasy/vpn-server`.
+- Every image is built from and runs on the shared images of [openasy/base](https://github.com/openasy/base): `base-build` builds a product, `base` runs it on distroless Debian, and `base-agent` is for what needs tools of the operating system, such as ssh or OpenVPN. A product's Dockerfile says only what is its own.
 - Images are built and pushed to GitHub Container Registry by GitHub Actions when a version tag is pushed, for `linux/amd64` and `linux/arm64`.
 - Images are signed, ship an SBOM and carry provenance, built as ADR 0027 says.
 
