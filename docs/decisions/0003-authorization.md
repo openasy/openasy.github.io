@@ -2,7 +2,7 @@
 
 - **Decision:** Accepted
 - **Implementation:** In progress
-- **Where:** `@openasy/auth`, used by every product: the four roles per product, IdP groups mapped to roles, API tokens with one role and an expiry, new members invited as Viewers by default. Logging denied actions is not built yet.
+- **Where:** `@openasy/auth`, used by every product: the four roles per product, IdP groups mapped to roles, API tokens with one role and an expiry, new members invited as Viewers by default. Denied requests go to the audit log (ADR 0013) with each product's next release.
 - **Area:** Security
 
 ## Context

@@ -61,7 +61,7 @@ const SUMMARIES: Record<string, { title: string; text: string }> = {
   },
   "0012": {
     title: "Back in time",
-    text: "Daily snapshots with configurable retention (by default 7 daily, 4 weekly, 12 monthly), optional continuous replication to restore to any second, and tested runbooks for the worst day.",
+    text: "A backup every day and before every upgrade, encrypted and checked, kept as 7 daily, 4 weekly and 12 monthly copies. Continuous replication to restore to any second is planned.",
   },
   "0013": {
     title: "Secure by default",

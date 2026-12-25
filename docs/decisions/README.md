@@ -24,7 +24,7 @@ Each record has two statuses:
 | 0009 | [Current, supported libraries](./0009-latest-libraries.md) | Engineering | Accepted | Implemented |
 | 0010 | [Forward-only upgrades, no backward compatibility](./0010-forward-only-upgrades.md) | Engineering | Accepted | In progress |
 | 0011 | [SQLite by default](./0011-sqlite-by-default.md) | Architecture | Accepted | Implemented |
-| 0012 | [Backups, point-in-time restore and disaster recovery](./0012-backups.md) | Operations | Accepted | Not started |
+| 0012 | [Backups, point-in-time restore and disaster recovery](./0012-backups.md) | Operations | Accepted | In progress |
 | 0013 | [Secure by default](./0013-secure-by-default.md) | Security | Accepted | In progress |
 | 0014 | [API-first: one public REST API per product, and how it changes](./0014-api-first.md) | Architecture | Accepted | In progress |
 | 0015 | [Your data stays yours](./0015-data-ownership.md) | Privacy | Accepted | In progress |
@@ -42,7 +42,7 @@ Each record has two statuses:
 | 0027 | [Build integrity and supply chain](./0027-reproducible-builds.md) | Engineering | Proposed · High | In progress |
 | 0028 | [Resource budgets](./0028-resource-budgets.md) | Operations | Proposed · Medium | In progress |
 | 0029 | [Testing and quality gates](./0029-testing-and-quality-gates.md) | Quality | Accepted | In progress |
-| 0030 | [Open-source governance](./0030-open-source-governance.md) | Project | Proposed · High | Not started |
+| 0030 | [Open-source governance](./0030-open-source-governance.md) | Project | Proposed · High | In progress |
 | 0031 | [Infrastructure: nothing installed on hosts, one agent reads them](./0031-agentless-collection.md) | Architecture | Accepted | Implemented |
 | 0032 | [VPN: servers at several locations, each with its own identity](./0032-vpn-server-enrolment.md) | Architecture | Proposed · High | In progress |
 | 0033 | [Identity: an OpenID provider of our own, on node-oidc-provider](./0033-identity.md) | Architecture | Accepted | Implemented |

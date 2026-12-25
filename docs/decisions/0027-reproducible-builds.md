@@ -2,7 +2,7 @@
 
 - **Decision:** Proposed
 - **Implementation:** In progress
-- **Where:** Lock files, SHA-pinned actions, tag-only releases, cosign, SBOM and SLSA level 3 in every product, agent and server. Every image is built from the shared base images, pinned by digest. Image scanning and reproducibility checks are not built yet.
+- **Where:** Lock files, SHA-pinned actions, tag-only releases, cosign, SBOM and SLSA level 3 in every product, agent and server. Every image is built from the shared base images, pinned by digest. CI scans every image and fails on a high or critical vulnerability that has a fix, and the latest released images are scanned every week (`openasy/base`). Reproducibility checks are not built yet.
 - **Priority:** High
 - **Area:** Engineering
 

@@ -2,7 +2,7 @@
 
 - **Decision:** Accepted
 - **Implementation:** In progress
-- **Where:** Every product migrates its database forward on start. The backup before an upgrade is not built yet.
+- **Where:** Every product migrates its database forward on start. The backup before an upgrade is built in `@openasy/auth` (ADR 0012) and reaches each product with its next release.
 - **Area:** Engineering
 
 ## Context
