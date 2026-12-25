@@ -100,7 +100,7 @@ export const expenses: ProductStory = {
     },
   ],
   limits: [
-    "HR, Time, Payroll and the receipt reader are tested against stand-ins shaped like their APIs, not running products.",
+    "The receipt reader is tested against a stand-in shaped like its API, not a running service.",
     "Company cards are not issued; their statements are imported.",
     "Reading receipts works on clear photos; anything unclear is typed in.",
   ],
