@@ -6,7 +6,7 @@ export const inventory: ProductStory = {
     headline: "You sell what you do not have",
     text: "Stock is counted in a spreadsheet updated on Fridays, so sales promise goods that left on Wednesday. Inventory keeps stock by product and warehouse, moved by purchases received and sales invoiced, with counts, transfers and a warning before anything runs out.",
     example:
-      "A product's stock falls under its minimum of 20 after an invoice. Inventory warns purchasing, who request 100 more; when they arrive, they are received into the Istanbul warehouse and the stock shows 112.",
+      "A product's stock falls under its minimum of 20 after an invoice. Inventory puts it on the reorder list, and purchasing request 100 more; when they arrive, they are received into the Istanbul warehouse and the stock shows 112.",
   },
   who: ["Operations and warehouse teams", "Sales and purchasing, who need to know what is there"],
   glance: [
@@ -66,7 +66,7 @@ export const inventory: ProductStory = {
     },
     {
       label: "Value",
-      text: "Stock is valued at average cost.",
+      text: "Stock is valued at average cost or first in, first out, as the file sets.",
     },
   ],
   inputs: [
@@ -102,8 +102,12 @@ export const inventory: ProductStory = {
     },
     {
       id: "assets",
-      how: "Hardware for the company's own use goes to Assets instead.",
+      how: "Hardware for the company's own use goes to Assets instead, once it is built.",
     },
   ],
-  limits: ["Planned: not built yet.", "It is not a full ERP: production and manufacturing are out of scope.", "Shipping and carriers are out of scope."],
+  limits: [
+    "Built, and tested against stand-ins of Invoices and Purchasing; not released yet.",
+    "It is not a full ERP: production and manufacturing are out of scope.",
+    "Shipping and carriers are out of scope.",
+  ],
 };

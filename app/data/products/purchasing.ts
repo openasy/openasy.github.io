@@ -6,7 +6,7 @@ export const purchasing: ProductStory = {
     headline: "Nobody approved it, but it was bought",
     text: "Someone needs ten laptops, emails a supplier, and finance learns of it from the invoice. Purchasing asks for a request first, sends it for approval by amount, turns it into an order to the supplier, and checks the invoice against what was ordered and what arrived.",
     example:
-      "IT requests ten laptops for 450,000 TL. Over the limit, it needs the CFO's approval; then Purchasing sends the order to the supplier, the laptops are received into Inventory and Assets, and the supplier's invoice matches the order and the delivery.",
+      "IT requests ten laptops for 450,000 TL. Over the limit, it needs the CFO's approval; then Purchasing sends the order to the supplier, the laptops are received, and the supplier's invoice matches the order and the delivery.",
   },
   who: ["Anyone who needs to buy something", "Finance, who approve and pay"],
   glance: [
@@ -38,7 +38,7 @@ export const purchasing: ProductStory = {
     },
     {
       label: "Order",
-      detail: "An order to the supplier, by email as PDF.",
+      detail: "An order to the supplier: a link by email, with its PDF.",
     },
     {
       label: "Receive",
@@ -98,16 +98,20 @@ export const purchasing: ProductStory = {
     },
     {
       id: "assets",
-      how: "Hardware becomes an asset on arrival.",
+      how: "Hardware becomes an asset on arrival, once Assets is built.",
     },
     {
       id: "contracts",
-      how: "Supplier contracts and their terms.",
+      how: "Supplier contracts and their terms, once Contracts is built.",
     },
     {
       id: "invoices",
       how: "Supplier invoices are checked here before payment.",
     },
   ],
-  limits: ["Planned: not built yet.", "Tenders and supplier bidding are out of scope.", "Payments are made from your bank; Purchasing prepares the list."],
+  limits: [
+    "Built, and tested against stand-ins of HR, Mail and Inventory; not released yet.",
+    "Public tenders are out of scope; quotes are asked of up to 20 suppliers and compared.",
+    "Payments are made from your bank; Purchasing prepares the list.",
+  ],
 };

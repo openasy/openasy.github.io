@@ -104,7 +104,7 @@ const DESIGNED: ProductState = { status: "Designed", features: [], upstream: [] 
 const PLANNED_STATE: ProductState = { status: "Planned", features: [], upstream: [] };
 
 /** Products with a page and no screens yet. Move one out once its screens are in Storybook. */
-const PLANNED = new Set(["recruiting", "purchasing", "contracts", "inventory", "assets"]);
+const PLANNED = new Set(["recruiting", "contracts", "assets"]);
 
 // The panel and a vpn-server on their own hosts (ADR 0032). vpn never connects to a server: servers reach it over HTTPS.
 const VPN_PANEL = `openssl rand -hex 32 > openasy-kek   # keep it with your backups
@@ -613,6 +613,34 @@ openssl s_client -connect 10.0.9.6:443 </dev/null 2>/dev/null | openssl x509 -no
       { title: "Released, and tested against running HR, Time and Expenses", done: false },
     ],
     upstream: [{ name: "SQLite", url: "https://sqlite.org/", role: "runs, sealed payslips and the access log" }],
+  },
+  purchasing: {
+    status: "In progress",
+    signIn: true,
+    features: [
+      { title: "Requests with their lines, approved by manager, amount, department and category as a file sets", done: true },
+      { title: "Budgets by department and year, with what is spent and committed; over budget, finance decides too", done: true },
+      { title: "Quotes from suppliers side by side, and orders the supplier opens from a link and confirms", done: true },
+      { title: "Deliveries in part or in full, and each invoice matched against its order and what arrived", done: true },
+      { title: "A payment list and CSV for your bank, suppliers with their documents, prices and late deliveries", done: true },
+      { title: "People and managers from HR, and received goods read by Inventory", done: true },
+      { title: "Released, and tested against running HR, Mail and Inventory", done: false },
+    ],
+    upstream: [{ name: "SQLite", url: "https://sqlite.org/", role: "requests, orders, deliveries and invoices" }],
+  },
+  inventory: {
+    status: "In progress",
+    signIn: true,
+    features: [
+      { title: "Stock by product, warehouse and location, with lots, expiry dates, serial numbers, packs and variants", done: true },
+      { title: "A ledger of movements with a reason; mistakes are reversed, never edited", done: true },
+      { title: "Scanning with the phone's camera or a barcode scanner, and labels with a QR code and a barcode", done: true },
+      { title: "Blind counts, and larger adjustments, approved by someone else", done: true },
+      { title: "A list of what to order, stock value at average cost or FIFO, slow stock, expiring lots and ABC classes", done: true },
+      { title: "Sales and returns from Invoices, deliveries from Purchasing, and import and export as CSV", done: true },
+      { title: "Released, and tested against running Invoices and Purchasing", done: false },
+    ],
+    upstream: [{ name: "SQLite", url: "https://sqlite.org/", role: "products, the ledger and counts" }],
   },
   chat: {
     status: "Preview",
